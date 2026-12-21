@@ -155,6 +155,34 @@
     "message": "Copy only while holding Ctrl",
     "description": "按住 Ctrl 键才触发复制"
   },
+  "dragSelectCopy": {
+    "message": "Hold a key and drag-select text/images to copy",
+    "description": "Drag-select copy toggle"
+  },
+  "dragSelectHint": {
+    "message": "Hover over text or an image, hold the shortcut key and move the mouse to select, then release to copy. Copied images are not saved to history.",
+    "description": "Drag-select copy hint"
+  },
+  "dragSelectCopyKey": {
+    "message": "Shortcut key",
+    "description": "Drag-select copy shortcut key"
+  },
+  "dragSelectKey_Shift": {
+    "message": "Shift"
+  },
+  "dragSelectKey_Control": {
+    "message": "Ctrl"
+  },
+  "dragSelectKey_Alt": {
+    "message": "Alt"
+  },
+  "dragSelectKey_Meta": {
+    "message": "Meta (⌘)"
+  },
+  "copyImageFailed": {
+    "message": "Failed to copy image",
+    "description": "Copy image failed"
+  },
   "passwordQuickView": {
     "description": "Quickly view and copy password",
     "message": "Quickly view and copy password"

@@ -349,6 +349,29 @@ chrome.contextMenus.onClicked.addListener(async ({ menuItemId, pageUrl }) => {
   }
 });
 
+// 划选复制：由 background 代取图片，绕过页面跨域限制
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || message.type !== "fetchImage" || sender.id !== chrome.runtime.id) return;
+  (async () => {
+    try {
+      const response = await fetch(message.url);
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const blob = await response.blob();
+      const buffer = await blob.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      const CHUNK = 0x8000;
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
+      }
+      sendResponse({ ok: true, contentType: blob.type || "image/png", base64: btoa(binary) });
+    } catch (e) {
+      sendResponse({ ok: false });
+    }
+  })();
+  return true;
+});
+
 // 快捷键唤起页面内的历史面板，由持有焦点的 frame 自行响应
 chrome.commands.onCommand.addListener(async (command, tab) => {
   if (command !== "toggle-history-panel") return;

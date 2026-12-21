@@ -45,6 +45,7 @@
         "copy-formatter.js",
         "theme.js",
         "history-panel.js",
+        "drag-select-copy.js",
         "content-script.js"
       ],
       "match_about_blank": true,

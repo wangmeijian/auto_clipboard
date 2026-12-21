@@ -124,6 +124,24 @@
   line-height: 1.5;
   color: #9ca3af;
 }
+/* 依附于上方开关的子设置项：缩进 + 左侧竖线，表明从属关系 */
+.settings-suboption {
+  margin: 0 0 4px 2px;
+  padding-left: 12px;
+  border-left: 2px solid #e5e7eb;
+}
+.settings-suboption .settings-hint {
+  padding: 0 0 4px;
+}
+.settings-row--sub {
+  padding: 6px 0 8px;
+  border-top: none;
+  cursor: default;
+}
+.settings-row--sub .settings-row__label {
+  font-size: 12px;
+  color: #6b7280;
+}
 .settings-row--actions {
   cursor: default;
 }
@@ -204,6 +222,12 @@ body.is-tab .qrcode_wrapper {
   }
   .settings-hint {
     color: #6b7280;
+  }
+  .settings-suboption {
+    border-left-color: #3a3f47;
+  }
+  .settings-row--sub .settings-row__label {
+    color: #9ca3af;
   }
   .settings-status {
     color: #7dd38c;

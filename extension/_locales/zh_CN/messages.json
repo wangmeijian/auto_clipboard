@@ -119,6 +119,34 @@
   "ctrlCopy": {
     "message": "按住 Ctrl 键才触发复制"
   },
+  "dragSelectCopy": {
+    "message": "按住快捷键划选文字/图片自动复制",
+    "description": "Drag-select copy toggle"
+  },
+  "dragSelectHint": {
+    "message": "鼠标悬停在文字或图片上，按住快捷键并移动鼠标划选，松开按键后自动复制；复制的图片不计入历史记录",
+    "description": "Drag-select copy hint"
+  },
+  "dragSelectCopyKey": {
+    "message": "快捷键",
+    "description": "Drag-select copy shortcut key"
+  },
+  "dragSelectKey_Shift": {
+    "message": "Shift"
+  },
+  "dragSelectKey_Control": {
+    "message": "Ctrl"
+  },
+  "dragSelectKey_Alt": {
+    "message": "Alt"
+  },
+  "dragSelectKey_Meta": {
+    "message": "Meta（⌘）"
+  },
+  "copyImageFailed": {
+    "message": "图片复制失败",
+    "description": "Copy image failed"
+  },
   "passwordQuickView": {
     "message": "快速查看与复制密码"
   },

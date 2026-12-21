@@ -14,6 +14,8 @@ class AutoClipboard {
     this._pendingCopyText = null;
     // 复制相关选项，随 storage 变化实时更新
     this._copyOptions = { cleanText: true, plainTextCopy: false, copyFormat: CopyFormatter.DEFAULT_FORMAT };
+    // 划选复制选项，随 storage 变化实时更新
+    this._dragSelectConfig = { dragSelectCopy: false, dragSelectCopyKey: "Shift" };
     // 默认值
     this.websiteIndex = this.websites.length - 1;
     this._init();
@@ -57,6 +59,11 @@ class AutoClipboard {
     this.historyPanel = new HistoryPanel({
       onCopied: () => this._showMessageWithText(i18n("copySuccess")),
     });
+    this.dragSelectCopy = new DragSelectCopy({
+      isActive: () => this._enabled && !this.historyPanel.isOpen,
+      onCopyText: () => this._handleAction(null, true),
+      onCopyImage: (image) => this._copyImage(image),
+    });
 
     // 语言包需在创建提示浮层、密码图标之前加载完
     // 各项初始化互不依赖，按名字取结果，增删步骤不会让后面的取值错位
@@ -68,6 +75,7 @@ class AutoClipboard {
     Promise.all(Object.values(ready)).then(async () => {
       const config = await ready.config;
       this._updateCopyOptions(config);
+      this._updateDragSelectConfig(config);
       this._setEnabled(this._computeEnabled(config), config);
     });
     I18n.onChange(() => this._refreshTexts());
@@ -92,6 +100,22 @@ class AutoClipboard {
       plainTextCopy: config.plainTextCopy === true,
       copyFormat: CopyFormatter.normalizeFormat(config.copyFormat),
     };
+  }
+
+  /**
+   * @desc 同步划选复制选项
+   */
+  _updateDragSelectConfig(config) {
+    this._dragSelectConfig = {
+      dragSelectCopy: config.dragSelectCopy === true,
+      dragSelectCopyKey: DragSelectCopy.normalizeKey(config.dragSelectCopyKey),
+    };
+    if (this.dragSelectCopy) {
+      this.dragSelectCopy.setConfig({
+        enabled: this._dragSelectConfig.dragSelectCopy,
+        key: this._dragSelectConfig.dragSelectCopyKey,
+      });
+    }
   }
 
   /**
@@ -170,6 +194,7 @@ class AutoClipboard {
     this._removeSelectionStyle();
     if (this.passwordHelper) this.passwordHelper.disable();
     if (this.historyPanel) this.historyPanel.close();
+    if (this.dragSelectCopy) this.dragSelectCopy.cancel();
     const host = document.getElementById("acMessage");
     if (host && host.parentNode) host.parentNode.removeChild(host);
     this.message = null;
@@ -275,7 +300,7 @@ class AutoClipboard {
   _getStorage() {
     return new Promise((resolve, reject) => {
       chrome.storage.sync.get(
-        ["background", "color", "messagePosition", "selectionBgColor", "selectionTextColor", "pluginEnabled", "passwordQuickView", "whitelist", "cleanText", "plainTextCopy", "copyFormat"],
+        ["background", "color", "messagePosition", "selectionBgColor", "selectionTextColor", "pluginEnabled", "passwordQuickView", "whitelist", "cleanText", "plainTextCopy", "copyFormat", "dragSelectCopy", "dragSelectCopyKey"],
         (config) => {
           config ? resolve(config) : reject({});
         }
@@ -313,6 +338,9 @@ class AutoClipboard {
     chrome.storage.sync.onChanged.addListener((changes) => {
       if ('cleanText' in changes || 'plainTextCopy' in changes || 'copyFormat' in changes) {
         this._getStorage().then((config) => this._updateCopyOptions(config));
+      }
+      if ('dragSelectCopy' in changes || 'dragSelectCopyKey' in changes) {
+        this._getStorage().then((config) => this._updateDragSelectConfig(config));
       }
       // pluginEnabled 或 whitelist 变化，重新计算本站启用状态
       if ('pluginEnabled' in changes || 'whitelist' in changes) {
@@ -636,6 +664,70 @@ class AutoClipboard {
       })
       .catch(() => {});
   }
+  /**
+   * @desc 复制图片到剪切板（不计入历史记录）
+   *   图片由 background 代取，避免页面跨域限制；非 PNG 图片先转成 PNG，Chrome 剪切板只支持 PNG
+   */
+  async _copyImage(image) {
+    if (!chrome.runtime?.id || !this._enabled) return;
+    const src = image.currentSrc || image.src;
+    if (!src) return;
+    if (!navigator.clipboard || !window.isSecureContext || typeof ClipboardItem === "undefined") {
+      this._showMessageWithText(i18n("copyImageFailed"), "error");
+      return;
+    }
+    try {
+      let contentType = "image/png";
+      let bytes;
+      if (src.startsWith("blob:") || src.startsWith("data:")) {
+        // blob: / data: 无法在 background 中读取，直接从页面获取
+        const blob = await (await fetch(src)).blob();
+        contentType = blob.type || contentType;
+        bytes = new Uint8Array(await blob.arrayBuffer());
+      } else {
+        const result = await chrome.runtime.sendMessage({ type: "fetchImage", url: src });
+        if (!result || !result.ok || !result.base64) throw new Error("fetch image failed");
+        contentType = result.contentType || contentType;
+        const binary = atob(result.base64);
+        bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      }
+      const blob = new Blob([bytes], { type: contentType });
+      const pngBlob = await this._toPngBlob(blob);
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+      this._showMessageWithText(i18n("copySuccess"));
+    } catch (e) {
+      this._showMessageWithText(i18n("copyImageFailed"), "error");
+    }
+  }
+
+  /**
+   * @desc 把图片 Blob 转为 PNG（已经是 PNG 直接返回）
+   */
+  async _toPngBlob(blob) {
+    if (blob.type === "image/png") return blob;
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("image decode failed"));
+        el.src = url;
+      });
+      const width = img.naturalWidth || img.width;
+      const height = img.naturalHeight || img.height;
+      if (!width || !height) throw new Error("invalid image size");
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+      return await new Promise((resolve, reject) => {
+        canvas.toBlob((png) => (png ? resolve(png) : reject(new Error("toBlob failed"))), "image/png");
+      });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
   _hideMessageSync() {
     this.timer = setTimeout(() => {
       if (this.message) {
@@ -653,6 +745,8 @@ class AutoClipboard {
    * @arg {Event} event 事件对象
    */
   _combinationKey(event) {
+    // 划选复制按下/松开快捷键时不走原有的按键自动复制，避免重复复制或图片被当作文本处理
+    if (this.dragSelectCopy && this.dragSelectCopy.isHandledEvent(event)) return;
     if (event.key === "Shift") {
       this._handleAction(event);
     } else if (event.key === "Control") {

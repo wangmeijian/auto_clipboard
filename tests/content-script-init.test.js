@@ -122,7 +122,7 @@ function loadContentScript({ sync = {}, focused = true } = {}) {
   Object.assign(context, win);
 
   // 与 manifest 一致的加载顺序里，除 history-panel.js（已替换为桩）外的依赖
-  ["i18n.js", "theme.js", "text-cleaner.js", "content-type.js", "history-store.js", "html-to-markdown.js", "copy-formatter.js"].forEach(
+  ["i18n.js", "theme.js", "text-cleaner.js", "content-type.js", "history-store.js", "html-to-markdown.js", "copy-formatter.js", "drag-select-copy.js"].forEach(
     (name) => vm.runInContext(read(name), context, { filename: name })
   );
   vm.runInContext(read("content-script.js"), context, { filename: "content-script.js" });

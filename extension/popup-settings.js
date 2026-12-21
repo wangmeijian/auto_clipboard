@@ -10,6 +10,8 @@ const SETTINGS_DEFAULTS = {
   selectionTextColor: "#ffffff",
   contextMenu: true,
   ctrlCopy: false,
+  dragSelectCopy: false,
+  dragSelectCopyKey: "Shift",
   passwordQuickView: true,
   cleanText: true,
   plainTextCopy: false,
@@ -76,6 +78,10 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
   ];
 
   const themeOptions = Theme.OPTIONS.map((value) => ({ value, label: t(`theme_${value}`) }));
+  const dragSelectKeyOptions = DragSelectCopy.KEYS.map((value) => ({
+    value,
+    label: t(`dragSelectKey_${value}`),
+  }));
 
   const optionsHTML = `
     <div class="auto_clipboard_options">
@@ -85,6 +91,18 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
           <h3 class="settings-section__title">${t("operation")}</h3>
           <div class="settings-section__body">
             ${toggleRow("ctrlCopy", "ctrlCopy")}
+            ${toggleRow("dragSelectCopy", "dragSelectCopy")}
+            <div class="settings-suboption">
+              <p class="settings-hint">${t("dragSelectHint")}</p>
+              <label class="settings-row settings-row--sub">
+                <span class="settings-row__label">${t("dragSelectCopyKey")}</span>
+                <select class="settings-select" name="dragSelectCopyKey">
+                  ${dragSelectKeyOptions
+                    .map(({ value, label }) => `<option value="${esc(value)}">${esc(label)}</option>`)
+                    .join("")}
+                </select>
+              </label>
+            </div>
             ${toggleRow("tooltip", "tooltip")}
             ${toggleRow("contextMenu", "contextMenu")}
             ${toggleRow("passwordQuickView", "passwordQuickView")}
@@ -177,8 +195,8 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
   const preview = dq("#preview");
   const selectionPreview = dq("#selectionPreview");
   const tips = dq(".option_tips");
-  const CHECKBOXES = ["ctrlCopy", "tooltip", "contextMenu", "passwordQuickView", "cleanText", "plainTextCopy", "forcePaste"];
-  const VALUES = ["background", "color", "selectionBgColor", "selectionTextColor", "copyFormat", "historyMaxLength", "historyExpireDays", "language", "theme"];
+  const CHECKBOXES = ["ctrlCopy", "dragSelectCopy", "tooltip", "contextMenu", "passwordQuickView", "cleanText", "plainTextCopy", "forcePaste"];
+  const VALUES = ["background", "color", "selectionBgColor", "selectionTextColor", "copyFormat", "dragSelectCopyKey", "historyMaxLength", "historyExpireDays", "language", "theme"];
 
   const updatePreview = () => {
     preview.style.background = form.background.value;
@@ -205,6 +223,7 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
     fill({
       ...config,
       copyFormat: CopyFormatter.normalizeFormat(config.copyFormat),
+      dragSelectCopyKey: DragSelectCopy.normalizeKey(config.dragSelectCopyKey),
       historyMaxLength: normalizedHistory.maxLength,
       historyExpireDays: normalizedHistory.expireDays,
       language: I18n.getLanguage(),
@@ -220,6 +239,8 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
       selectionBgColor: data.get("selectionBgColor"),
       selectionTextColor: data.get("selectionTextColor"),
       ctrlCopy: data.get("ctrlCopy"),
+      dragSelectCopy: form.dragSelectCopy.checked,
+      dragSelectCopyKey: DragSelectCopy.normalizeKey(form.dragSelectCopyKey.value),
       tooltip: data.get("tooltip"),
       contextMenu: data.get("contextMenu"),
       passwordQuickView: form.passwordQuickView.checked,

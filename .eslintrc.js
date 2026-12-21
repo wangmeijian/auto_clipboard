@@ -26,6 +26,7 @@ module.exports = {
     HtmlToMarkdown: "readonly",
     CopyFormatter: "readonly",
     HistoryPanel: "readonly",
+    DragSelectCopy: "readonly",
     initSettingsPage: "readonly",
     escapeHTML: "readonly",
   },
