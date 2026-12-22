@@ -17,7 +17,7 @@
     </a>
     <nav aria-label="Main navigation">
       <a href="#features" data-i18n="nav.features">Features</a>
-      <a href="#how" data-i18n="nav.how">How it works</a>
+      <a href="#screenshot" data-i18n="nav.screenshot">Screenshot</a>
       <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
       <a href="https://github.com/wangmeijian/auto_clipboard" rel="noopener" target="_blank">GitHub</a>
     </nav>
@@ -55,52 +55,75 @@
 
     <section id="features" class="features" aria-labelledby="features-title">
       <h2 id="features-title" data-i18n="features.title">Everything copy &amp; paste should have been.</h2>
-      <div class="grid">
-        <article class="card big">
-          <span class="num">01</span>
-          <h3 data-i18n="f1.t">Copy restrictions, gone</h3>
-          <p data-i18n="f1.d">Unlocks text selection and copying on sites that disable it. An optional power-paste mode handles inputs that block pasting.</p>
-        </article>
-        <article class="card">
-          <span class="num">02</span>
-          <h3 data-i18n="f2.t">Select to copy</h3>
-          <p data-i18n="f2.d">Copy on select, with copyright tails stripped. Configure per site, via the right-click menu, or the master switch.</p>
-        </article>
-        <article class="card">
-          <span class="num">03</span>
-          <h3 data-i18n="f3.t">Searchable history</h3>
-          <p data-i18n="f3.d">Search, pin and filter by type. Links and JSON are detected, and each entry can jump back to its source page.</p>
-        </article>
-        <article class="card accent-card">
-          <span class="num">04</span>
-          <h3 data-i18n="f4.t">Quick panel</h3>
-          <p data-i18n="f4.d">Press Alt+Shift+V anywhere and fill an input with one click.</p>
-        </article>
-        <article class="card">
-          <span class="num">05</span>
-          <h3 data-i18n="f5.t">Reveal passwords</h3>
-          <p data-i18n="f5.d">See and copy what's inside a password field.</p>
-        </article>
-        <article class="card">
-          <span class="num">06</span>
-          <h3 data-i18n="f6.t">History control</h3>
-          <p data-i18n="f6.d">Set retention count and expiry, import or export, and bulk-clear in one click.</p>
-        </article>
-      </div>
-    </section>
 
-    <section id="how" class="how" aria-labelledby="how-title">
-      <div class="how-copy">
-        <h2 id="how-title" data-i18n="how.title">Make it yours.</h2>
-        <ol>
-          <li><strong data-i18n="how.s1t">Install</strong><span data-i18n="how.s1d">Add it from the Chrome Web Store or Edge Add-ons.</span></li>
-          <li><strong data-i18n="how.s2t">Select</strong><span data-i18n="how.s2d">Highlight text on any page. That's it — it's copied.</span></li>
-          <li><strong data-i18n="how.s3t">Customize</strong><span data-i18n="how.s3d">Tweak the toast position, colors, theme and per-site rules.</span></li>
-        </ol>
+      <div class="feature-group" id="text-copy">
+        <div class="group-head">
+          <span class="num">01</span>
+          <h3 data-i18n="group.textTitle">Text copy</h3>
+          <p data-i18n="group.textDesc">Everything happens around selecting and copying text, without fighting the page.</p>
+        </div>
+        <div class="grid">
+          <article class="card big">
+            <span class="num">01</span>
+            <h3 data-i18n="f1.t">Copy restrictions, gone</h3>
+            <p data-i18n="f1.d">Unlocks text selection and copying on sites that disable it. An optional power-paste mode handles inputs that block pasting.</p>
+          </article>
+          <article class="card">
+            <span class="num">02</span>
+            <h3 data-i18n="f2.t">Select to copy</h3>
+            <p data-i18n="f2.d">Copy on select, with copyright tails stripped. Configure per site, via the right-click menu, or the master switch.</p>
+          </article>
+          <article class="card">
+            <span class="num">03</span>
+            <h3 data-i18n="f7.t">Hold to drag-select</h3>
+            <p data-i18n="f7.d">Hover over text or an image, hold a shortcut key and swipe to select word by word. Release to copy — images included. The key and highlight color are configurable.</p>
+          </article>
+          <article class="card accent-card">
+            <span class="num">04</span>
+            <h3 data-i18n="f4.t">Quick panel</h3>
+            <p data-i18n="f4.d">Press Alt+Shift+V anywhere and fill an input with one click.</p>
+          </article>
+          <article class="card">
+            <span class="num">05</span>
+            <h3 data-i18n="f3.t">Searchable history</h3>
+            <p data-i18n="f3.d">Search, pin and filter by type. Links and JSON are detected, and each entry can jump back to its source page.</p>
+          </article>
+          <article class="card">
+            <span class="num">06</span>
+            <h3 data-i18n="f6.t">History control</h3>
+            <p data-i18n="f6.d">Set retention count and expiry, import or export, and bulk-clear in one click.</p>
+          </article>
+          <article class="card">
+            <span class="num">07</span>
+            <h3 data-i18n="f5.t">Reveal passwords</h3>
+            <p data-i18n="f5.d">See and copy what's inside a password field.</p>
+          </article>
+          <article class="card">
+            <span class="num">08</span>
+            <h3 data-i18n="f9.t">Make it yours</h3>
+            <p data-i18n="f9.d">Draggable toast, custom colors, system theme and Chinese / English interface, with per-site rules.</p>
+          </article>
+        </div>
       </div>
-      <div class="phone small">
-        <img class="shot-light" src="assets/settings-light.png" width="400" height="600" loading="lazy" alt="Settings panel">
-        <img class="shot-dark" src="assets/settings-dark.png" width="400" height="600" loading="lazy" alt="">
+
+      <div class="feature-group" id="screenshot">
+        <div class="group-head">
+          <span class="num">02</span>
+          <h3 data-i18n="group.shotTitle">Screenshot</h3>
+          <p data-i18n="group.shotDesc">Grab a single element on the page and send it straight to your clipboard.</p>
+        </div>
+        <div class="grid grid--shot">
+          <article class="card big">
+            <span class="num">01</span>
+            <h3 data-i18n="f8.t">Element screenshot</h3>
+            <p data-i18n="f8.d">Hold a shortcut key over any element to highlight it. Release to capture and copy it to the clipboard, with auto-scrolling for tall or wide elements.</p>
+          </article>
+          <article class="card">
+            <span class="num">02</span>
+            <h3 data-i18n="shot.stitchTitle">Long elements, stitched</h3>
+            <p data-i18n="shot.stitchDesc">Tall or wide elements are captured across scrolls and stitched together. Screenshots go straight to the clipboard and stay out of history.</p>
+          </article>
+        </div>
       </div>
     </section>
 

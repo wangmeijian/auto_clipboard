@@ -75,7 +75,7 @@
     "message": "选中文字色"
   },
   "selectionBgColor": {
-    "message": "选中背景色"
+    "message": "选中背景/边框色"
   },
   "selectionTextExample": {
     "message": "选中的文字"
@@ -117,7 +117,7 @@
     "message": "启用/禁用插件"
   },
   "ctrlCopy": {
-    "message": "按住 Ctrl 键才触发复制"
+    "message": "按住 Ctrl / ⌘ 键才触发复制"
   },
   "dragSelectCopy": {
     "message": "按住快捷键划选文字/图片自动复制",
@@ -131,16 +131,36 @@
     "message": "快捷键",
     "description": "Drag-select copy shortcut key"
   },
-  "dragSelectKey_Shift": {
+  "elementScreenshot": {
+    "message": "按住快捷键截图鼠标悬停的元素",
+    "description": "Element screenshot toggle"
+  },
+  "elementScreenshotHint": {
+    "message": "鼠标悬停在页面元素上，单独按住快捷键高亮当前元素（同时按住其他键不生效），松开后自动截图并复制到剪切板；截图不计入历史记录",
+    "description": "Element screenshot hint"
+  },
+  "elementScreenshotKey": {
+    "message": "快捷键",
+    "description": "Element screenshot shortcut key"
+  },
+  "tooFast": {
+    "message": "您的操作太快了，请让我休息一下～",
+    "description": "Capture too fast"
+  },
+  "shortcutConflict": {
+    "message": "快捷键重复，请修改后再保存",
+    "description": "Shortcut key conflict"
+  },
+  "shortcutKey_Shift": {
     "message": "Shift"
   },
-  "dragSelectKey_Control": {
+  "shortcutKey_Control": {
     "message": "Ctrl"
   },
-  "dragSelectKey_Alt": {
+  "shortcutKey_Alt": {
     "message": "Alt"
   },
-  "dragSelectKey_Meta": {
+  "shortcutKey_Meta": {
     "message": "Meta（⌘）"
   },
   "copyImageFailed": {

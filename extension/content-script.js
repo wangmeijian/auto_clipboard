@@ -12,10 +12,14 @@ class AutoClipboard {
     this._enabled = false;
     // 非 https 页面自动复制时待写入的文本，见 _handleCopyEvent
     this._pendingCopyText = null;
+    // 元素截图进行中（分段滚动截图期间忽略新的截图请求）
+    this._capturingElement = false;
     // 复制相关选项，随 storage 变化实时更新
     this._copyOptions = { cleanText: true, plainTextCopy: false, copyFormat: CopyFormatter.DEFAULT_FORMAT };
     // 划选复制选项，随 storage 变化实时更新
-    this._dragSelectConfig = { dragSelectCopy: false, dragSelectCopyKey: "Shift" };
+    this._dragSelectConfig = { dragSelectCopy: false, dragSelectCopyKey: "Shift", color: DragSelectCopy.HIGHLIGHT_COLOR };
+    // 元素截图复制选项，随 storage 变化实时更新
+    this._elementScreenshotConfig = { elementScreenshot: false, elementScreenshotKey: "Alt", color: ElementScreenshot.HIGHLIGHT_COLOR };
     // 默认值
     this.websiteIndex = this.websites.length - 1;
     this._init();
@@ -60,10 +64,25 @@ class AutoClipboard {
       onCopied: () => this._showMessageWithText(i18n("copySuccess")),
     });
     this.dragSelectCopy = new DragSelectCopy({
-      isActive: () => this._enabled && !this.historyPanel.isOpen,
+      isActive: () =>
+        this._enabled &&
+        !this.historyPanel.isOpen &&
+        !this._capturingElement &&
+        !(this.elementScreenshot && this.elementScreenshot.isSelecting()),
       onCopyText: () => this._handleAction(null, true),
       onCopyImage: (image) => this._copyImage(image),
     });
+    if (typeof ElementScreenshot !== "undefined") {
+      this.elementScreenshot = new ElementScreenshot({
+        isActive: () =>
+          this._enabled &&
+          !this.historyPanel.isOpen &&
+          !this._capturingElement &&
+          !this.dragSelectCopy.isSelecting() &&
+          ElementScreenshot.isFrameSupported(window),
+        onCapture: (element) => this._copyElementScreenshot(element),
+      });
+    }
 
     // 语言包需在创建提示浮层、密码图标之前加载完
     // 各项初始化互不依赖，按名字取结果，增删步骤不会让后面的取值错位
@@ -76,6 +95,7 @@ class AutoClipboard {
       const config = await ready.config;
       this._updateCopyOptions(config);
       this._updateDragSelectConfig(config);
+      this._updateElementScreenshotConfig(config);
       this._setEnabled(this._computeEnabled(config), config);
     });
     I18n.onChange(() => this._refreshTexts());
@@ -109,11 +129,32 @@ class AutoClipboard {
     this._dragSelectConfig = {
       dragSelectCopy: config.dragSelectCopy === true,
       dragSelectCopyKey: DragSelectCopy.normalizeKey(config.dragSelectCopyKey),
+      color: DragSelectCopy.normalizeColor(config.selectionBgColor),
     };
     if (this.dragSelectCopy) {
       this.dragSelectCopy.setConfig({
         enabled: this._dragSelectConfig.dragSelectCopy,
         key: this._dragSelectConfig.dragSelectCopyKey,
+        color: this._dragSelectConfig.color,
+      });
+    }
+  }
+
+  /**
+   * @desc 同步元素截图复制选项
+   */
+  _updateElementScreenshotConfig(config) {
+    if (typeof ElementScreenshot === "undefined") return;
+    this._elementScreenshotConfig = {
+      elementScreenshot: config.elementScreenshot === true,
+      elementScreenshotKey: ElementScreenshot.normalizeKey(config.elementScreenshotKey),
+      color: ElementScreenshot.normalizeColor(config.selectionBgColor),
+    };
+    if (this.elementScreenshot) {
+      this.elementScreenshot.setConfig({
+        enabled: this._elementScreenshotConfig.elementScreenshot,
+        key: this._elementScreenshotConfig.elementScreenshotKey,
+        color: this._elementScreenshotConfig.color,
       });
     }
   }
@@ -195,6 +236,7 @@ class AutoClipboard {
     if (this.passwordHelper) this.passwordHelper.disable();
     if (this.historyPanel) this.historyPanel.close();
     if (this.dragSelectCopy) this.dragSelectCopy.cancel();
+    if (this.elementScreenshot) this.elementScreenshot.cancel();
     const host = document.getElementById("acMessage");
     if (host && host.parentNode) host.parentNode.removeChild(host);
     this.message = null;
@@ -300,7 +342,7 @@ class AutoClipboard {
   _getStorage() {
     return new Promise((resolve, reject) => {
       chrome.storage.sync.get(
-        ["background", "color", "messagePosition", "selectionBgColor", "selectionTextColor", "pluginEnabled", "passwordQuickView", "whitelist", "cleanText", "plainTextCopy", "copyFormat", "dragSelectCopy", "dragSelectCopyKey"],
+        ["background", "color", "messagePosition", "selectionBgColor", "selectionTextColor", "pluginEnabled", "passwordQuickView", "whitelist", "cleanText", "plainTextCopy", "copyFormat", "dragSelectCopy", "dragSelectCopyKey", "elementScreenshot", "elementScreenshotKey"],
         (config) => {
           config ? resolve(config) : reject({});
         }
@@ -341,6 +383,15 @@ class AutoClipboard {
       }
       if ('dragSelectCopy' in changes || 'dragSelectCopyKey' in changes) {
         this._getStorage().then((config) => this._updateDragSelectConfig(config));
+      }
+      if ('elementScreenshot' in changes || 'elementScreenshotKey' in changes) {
+        this._getStorage().then((config) => this._updateElementScreenshotConfig(config));
+      }
+      if ('selectionBgColor' in changes) {
+        this._getStorage().then((config) => {
+          this._updateDragSelectConfig(config);
+          this._updateElementScreenshotConfig(config);
+        });
       }
       // pluginEnabled 或 whitelist 变化，重新计算本站启用状态
       if ('pluginEnabled' in changes || 'whitelist' in changes) {
@@ -600,10 +651,11 @@ class AutoClipboard {
     const activeElementIsRichTextEditor = isRichTextEditor();
     // 开启了"按住 Ctrl 键才复制"，但未按下 Ctrl 键
     // ctrlKeyOverride 用于捕获 mousedown 时的 Ctrl 状态，避免用户在松开鼠标前已释放 Ctrl 导致误判
-    const hasCtrlKey = ctrlKeyOverride !== undefined ? ctrlKeyOverride : e?.ctrlKey;
+    // macOS 上 ⌘（Meta）与 Ctrl 都视为复制修饰键
+    const hasCtrlKey = ctrlKeyOverride !== undefined ? ctrlKeyOverride : Boolean(e && (e.ctrlKey || e.metaKey));
     if (storage.ctrlCopy === 'on' && !hasCtrlKey) return;
-    // 选择的是输入框内容，但没有按下 ctrl 键（Mac 上为 command 键），不复制
-    if (e && !e.metaKey && (isInputActive || activeElementIsRichTextEditor))
+    // 选择的是输入框内容，但没有按下 ctrl / ⌘ 键，不复制
+    if (e && !hasCtrlKey && (isInputActive || activeElementIsRichTextEditor))
       return;
 
     this.getSelectedText()
@@ -702,6 +754,326 @@ class AutoClipboard {
   }
 
   /**
+   * @desc 查找能滚动显示目标元素的最近滚动容器
+   */
+  _findScrollContainer(element, axis) {
+    let node = element.parentElement;
+    while (node && node !== document.body && node !== document.documentElement) {
+      const style = window.getComputedStyle(node);
+      if (axis === "y") {
+        const overflow = style.overflowY;
+        if ((overflow === "auto" || overflow === "scroll" || overflow === "overlay") && node.scrollHeight > node.clientHeight + 1) {
+          return node;
+        }
+      } else {
+        const overflow = style.overflowX;
+        if ((overflow === "auto" || overflow === "scroll" || overflow === "overlay") && node.scrollWidth > node.clientWidth + 1) {
+          return node;
+        }
+      }
+      node = node.parentElement;
+    }
+    return null;
+  }
+
+  _waitForPaint() {
+    return new Promise((resolve) => {
+      const raf = window.requestAnimationFrame
+        ? window.requestAnimationFrame.bind(window)
+        : (cb) => setTimeout(cb, 0);
+      raf(() => raf(() => setTimeout(resolve, 0)));
+    });
+  }
+
+  /**
+   * @desc 提前加载元素内的懒加载图片，等待加载完成后再测量尺寸
+   *   否则图片在滚动过程中才加载，元素高度变化会导致截图缺段 / 底部缺失
+   */
+  async _preloadElementImages(element) {
+    const images = [];
+    if (element.tagName === "IMG") images.push(element);
+    if (typeof element.querySelectorAll === "function") {
+      element.querySelectorAll("img").forEach((img) => images.push(img));
+    }
+    const pending = images.filter((img) => !img.complete || !img.naturalWidth);
+    if (!pending.length) return;
+    pending.forEach((img) => {
+      if (img.loading === "lazy") img.loading = "eager";
+    });
+    const waitAll = pending.map(
+      (img) =>
+        new Promise((resolve) => {
+          if (img.complete && img.naturalWidth) {
+            resolve();
+            return;
+          }
+          const done = () => {
+            img.removeEventListener("load", done);
+            img.removeEventListener("error", done);
+            resolve();
+          };
+          img.addEventListener("load", done);
+          img.addEventListener("error", done);
+        })
+    );
+    // 单个图片加载失败 / 过慢不阻塞截图，最多等待 4 秒
+    await Promise.race([Promise.all(waitAll), new Promise((resolve) => setTimeout(resolve, 4000))]);
+    await Promise.race([
+      Promise.all(pending.map((img) => (typeof img.decode === "function" ? img.decode().catch(() => {}) : null))),
+      new Promise((resolve) => setTimeout(resolve, 1000)),
+    ]);
+  }
+
+  _scrollWindowTo(x, y) {
+    window.scrollTo({ left: x, top: y, behavior: "instant" });
+  }
+
+  _scrollContainerTo(container, axis, pos) {
+    if (typeof container.scrollTo === "function") {
+      container.scrollTo(axis === "y" ? { top: pos, behavior: "instant" } : { left: pos, behavior: "instant" });
+    } else if (axis === "y") {
+      container.scrollTop = pos;
+    } else {
+      container.scrollLeft = pos;
+    }
+  }
+
+  /**
+   * @desc 临时隐藏遮挡元素的 fixed / sticky 浮层（如吸顶导航），避免每段截图被遮挡
+   *   使用 visibility 而非 display，避免引发布局变化；只记录首次隐藏前的状态
+   */
+  _hideOverlays(element, hiddenOverlays) {
+    if (typeof document.elementsFromPoint !== "function" || typeof element.contains !== "function") return;
+    const rect = element.getBoundingClientRect();
+    const left = Math.max(0, rect.left);
+    const top = Math.max(0, rect.top);
+    const right = Math.min(window.innerWidth, rect.left + rect.width);
+    const bottom = Math.min(window.innerHeight, rect.top + rect.height);
+    if (!(right > left) || !(bottom > top)) return;
+    const cx = (left + right) / 2;
+    const sampleY = [top + 1, (top + bottom) / 2, bottom - 1];
+    sampleY.forEach((y) => {
+      document.elementsFromPoint(cx, y).forEach((node) => {
+        if (node === element || element.contains(node) || (node.contains && node.contains(element))) return;
+        if (hiddenOverlays.has(node)) return;
+        const style = window.getComputedStyle(node);
+        if (style.position === "fixed" || style.position === "sticky") {
+          hiddenOverlays.set(node, node.style.visibility);
+          node.style.visibility = "hidden";
+        }
+      });
+    });
+  }
+
+  _restoreScroll(container, axis, saved) {
+    if (container) {
+      this._scrollContainerTo(container, axis, axis === "y" ? saved.y : saved.x);
+    } else {
+      this._scrollWindowTo(saved.x, saved.y);
+    }
+  }
+
+  /**
+   * @desc 截图元素并复制到剪切板（不计入历史记录）
+   *   元素超出视口时，分段滚动页面 / 滚动容器并拼接截图
+   *   同一时间只允许一次截图，避免分段滚动期间再次触发导致滚动位置互相覆盖
+   */
+  async _copyElementScreenshot(element) {
+    if (!chrome.runtime?.id || !this._enabled || !element || this._capturingElement) return;
+    this._capturingElement = true;
+    try {
+      await this._captureElementScreenshot(element);
+    } catch (e) {
+      this._showMessageWithText(i18n("copyImageFailed"), "error");
+    } finally {
+      this._capturingElement = false;
+    }
+  }
+
+  async _captureElementScreenshot(element) {
+    if (!navigator.clipboard || !window.isSecureContext || typeof ClipboardItem === "undefined") {
+      this._showMessageWithText(i18n("copyImageFailed"), "error");
+      return;
+    }
+    const metrics = ElementScreenshot.getTopFrameMetrics(window);
+    if (!metrics) {
+      this._showMessageWithText(i18n("copyImageFailed"), "error");
+      return;
+    }
+    const dpr = metrics.dpr;
+    const getAbsRect = () => {
+      const r = element.getBoundingClientRect();
+      return { left: r.left + metrics.offsetX, top: r.top + metrics.offsetY, width: r.width, height: r.height };
+    };
+    // 先触发并等待元素内懒加载图片，避免滚动过程中布局高度变化
+    await this._preloadElementImages(element);
+    await this._waitForPaint();
+    if (element.isConnected === false) {
+      this._showMessageWithText(i18n("copyImageFailed"), "error");
+      return;
+    }
+    const initialRect = element.getBoundingClientRect();
+
+    // 元素宽高超出可见区域时选择需要滚动的方向（同时超出时优先纵向）
+    const containerX = this._findScrollContainer(element, "x");
+    const containerY = this._findScrollContainer(element, "y");
+    const needX = initialRect.width > (containerX ? containerX.clientWidth : window.innerWidth) + 1;
+    const needY = initialRect.height > (containerY ? containerY.clientHeight : window.innerHeight) + 1;
+    const axis = needX && !needY ? "x" : "y";
+    const container = axis === "x" ? containerX : containerY;
+
+    // 可见裁剪区域：顶层视口（含 iframe 边界）与滚动容器内容区的交集
+    let clip = metrics.clip;
+    if (container) {
+      const crect = container.getBoundingClientRect();
+      clip = ElementScreenshot.intersectRect(metrics.clip, {
+        left: crect.left + container.clientLeft + metrics.offsetX,
+        top: crect.top + container.clientTop + metrics.offsetY,
+        width: container.clientWidth,
+        height: container.clientHeight,
+      });
+    }
+    if (!clip || !ElementScreenshot.computeCrop(getAbsRect(), clip, dpr)) {
+      this._showMessageWithText(i18n("copyImageFailed"), "error");
+      return;
+    }
+
+    const size = axis === "y" ? initialRect.height : initialRect.width;
+    const currentScroll = container
+      ? axis === "y" ? container.scrollTop : container.scrollLeft
+      : axis === "y" ? window.scrollY : window.scrollX;
+    let frameSize;
+    let maxScroll;
+    let docStart;
+    if (container) {
+      const crect = container.getBoundingClientRect();
+      if (axis === "y") {
+        frameSize = container.clientHeight;
+        maxScroll = container.scrollHeight - container.clientHeight;
+        docStart = initialRect.top - crect.top - container.clientTop + container.scrollTop;
+      } else {
+        frameSize = container.clientWidth;
+        maxScroll = container.scrollWidth - container.clientWidth;
+        docStart = initialRect.left - crect.left - container.clientLeft + container.scrollLeft;
+      }
+    } else if (axis === "y") {
+      frameSize = window.innerHeight;
+      maxScroll = Math.max(0, Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0) - frameSize);
+      docStart = initialRect.top + window.scrollY;
+    } else {
+      frameSize = window.innerWidth;
+      maxScroll = Math.max(0, Math.max(document.documentElement.scrollWidth, document.body ? document.body.scrollWidth : 0) - frameSize);
+      docStart = initialRect.left + window.scrollX;
+    }
+    const positions = ElementScreenshot.computeScrollPositions(docStart, size, frameSize, maxScroll, currentScroll);
+    if (!positions.length) {
+      this._showMessageWithText(i18n("copyImageFailed"), "error");
+      return;
+    }
+
+    const saved = { x: window.scrollX, y: window.scrollY };
+    const savedContainer = { x: container ? container.scrollLeft : 0, y: container ? container.scrollTop : 0 };
+    const pixelWidth = Math.max(1, Math.round(initialRect.width * dpr));
+    const pixelHeight = Math.max(1, Math.round(initialRect.height * dpr));
+    // 超高元素在高分屏下会超过 Canvas 最大尺寸，等比缩小避免底部被裁掉
+    const scale = ElementScreenshot.computeCanvasScale(pixelWidth, pixelHeight);
+    const full = document.createElement("canvas");
+    full.width = Math.max(1, Math.round(pixelWidth * scale));
+    full.height = Math.max(1, Math.round(pixelHeight * scale));
+    const ctx = full.getContext("2d");
+    let capturedAny = false;
+    let didScroll = false;
+    // 上一次复制的提示浮层若仍在显示，截图期间先隐藏，避免被截进图片
+    const prevMessage = this.message;
+    const prevMessageDisplay = prevMessage ? prevMessage.style.display : "";
+    if (prevMessage) prevMessage.style.display = "none";
+    const hiddenOverlays = new Map();
+
+    try {
+      // 每段截图前临时隐藏遮挡元素的 fixed / sticky 浮层
+      for (let i = 0; i < positions.length; i++) {
+        const pos = positions[i];
+        const current = container
+          ? axis === "y" ? container.scrollTop : container.scrollLeft
+          : axis === "y" ? window.scrollY : window.scrollX;
+        const alreadyAtPos = Math.abs(current - pos) < 1;
+        if (!alreadyAtPos) {
+          didScroll = true;
+          if (container) {
+            this._scrollContainerTo(container, axis, pos);
+          } else if (axis === "y") {
+            this._scrollWindowTo(window.scrollX, pos);
+          } else {
+            this._scrollWindowTo(pos, window.scrollY);
+          }
+        }
+        this._hideOverlays(element, hiddenOverlays);
+        await this._waitForPaint();
+        let result = await chrome.runtime.sendMessage({ type: "captureVisibleTab" });
+        // 分段截图时遇到限流稍等重试，首段限流直接提示
+        if (result && !result.ok && result.reason === "rate-limit" && i > 0) {
+          for (let attempt = 0; attempt < 4 && result && result.reason === "rate-limit"; attempt++) {
+            await new Promise((resolve) => setTimeout(resolve, 550));
+            result = await chrome.runtime.sendMessage({ type: "captureVisibleTab" });
+          }
+        }
+        if (!result || !result.ok) {
+          if (result && result.reason === "rate-limit") {
+            this._showMessageWithText(i18n("tooFast"), "error");
+            return;
+          }
+          throw new Error("capture failed");
+        }
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error("image decode failed"));
+          el.src = result.dataUrl;
+        });
+        const absRect = getAbsRect();
+        const crop = ElementScreenshot.computeCrop(absRect, clip, dpr, {
+          width: img.naturalWidth || img.width,
+          height: img.naturalHeight || img.height,
+        });
+        if (!crop) continue;
+        const dest = ElementScreenshot.computeDestOffset(crop, absRect, dpr);
+        ctx.drawImage(
+          img,
+          crop.sx,
+          crop.sy,
+          crop.sw,
+          crop.sh,
+          Math.round(dest.x * scale),
+          Math.round(dest.y * scale),
+          Math.max(1, Math.round(crop.sw * scale)),
+          Math.max(1, Math.round(crop.sh * scale))
+        );
+        capturedAny = true;
+      }
+    } catch (e) {
+      this._showMessageWithText(i18n("copyImageFailed"), "error");
+      return;
+    } finally {
+      if (didScroll) this._restoreScroll(container, axis, container ? savedContainer : saved);
+      if (prevMessage) prevMessage.style.display = prevMessageDisplay;
+      hiddenOverlays.forEach((visibility, node) => {
+        node.style.visibility = visibility;
+      });
+    }
+
+    try {
+      if (!capturedAny) throw new Error("capture failed");
+      const pngBlob = await new Promise((resolve, reject) => {
+        full.toBlob((png) => (png ? resolve(png) : reject(new Error("toBlob failed"))), "image/png");
+      });
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+      this._showMessageWithText(i18n("copySuccess"));
+    } catch (e) {
+      this._showMessageWithText(i18n("copyImageFailed"), "error");
+    }
+  }
+
+  /**
    * @desc 把图片 Blob 转为 PNG（已经是 PNG 直接返回）
    */
   async _toPngBlob(blob) {
@@ -747,10 +1119,11 @@ class AutoClipboard {
   _combinationKey(event) {
     // 划选复制按下/松开快捷键时不走原有的按键自动复制，避免重复复制或图片被当作文本处理
     if (this.dragSelectCopy && this.dragSelectCopy.isHandledEvent(event)) return;
+    if (this.elementScreenshot && this.elementScreenshot.isHandledEvent(event)) return;
     if (event.key === "Shift") {
       this._handleAction(event);
-    } else if (event.key === "Control") {
-      // Ctrl 键松开时触发（此时 e.ctrlKey 已为 false，需显式传 true）
+    } else if (event.key === "Control" || event.key === "Meta") {
+      // Ctrl / ⌘ 键松开时触发（此时 e.ctrlKey / e.metaKey 已为 false，需显式传 true）
       this._handleAction(event, true);
     }
   }
@@ -765,7 +1138,7 @@ class AutoClipboard {
     document.addEventListener("keyup", this._combinationKey.bind(this));
     // 使用捕获阶段，防止页面调用 stopPropagation 导致扩展收不到事件
     document.addEventListener("mousedown", (e) => {
-      ctrlAtMousedown = e.ctrlKey;
+      ctrlAtMousedown = e.ctrlKey || e.metaKey;
     }, true);
     document.addEventListener("mouseup", (e) => {
       // 在历史面板内点击不触发自动复制（防抖执行时面板可能已关闭，需在此处判断）
@@ -774,7 +1147,7 @@ class AutoClipboard {
         return;
       }
       // 用户可能在松开鼠标前就已经释放了 Ctrl 键，需综合 mousedown 时的状态判断
-      const ctrlActive = e.ctrlKey || ctrlAtMousedown;
+      const ctrlActive = e.ctrlKey || e.metaKey || ctrlAtMousedown;
       ctrlAtMousedown = false;
       handleActionDebounce(e, ctrlActive);
     }, true);

@@ -639,6 +639,7 @@ body{
   cursor: pointer;
 }
 .color-field__label {
+  flex: 1;
   line-height: 1.3;
   /* 去掉原文案末尾的全角冒号造成的视觉冗余 */
   word-break: keep-all;
@@ -776,6 +777,12 @@ body{
 .auto_clipboard_options .option_tips::before {
   content: "✓ ";
   font-weight: 700;
+}
+.auto_clipboard_options .option_tips--error {
+  color: #dc2626;
+}
+.auto_clipboard_options .option_tips--error::before {
+  content: "! ";
 }
 .footer {
   display: flex;

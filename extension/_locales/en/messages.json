@@ -100,8 +100,8 @@
     "message": "Selection text"
   },
   "selectionBgColor": {
-    "description": "Selection background color",
-    "message": "Selection background"
+    "description": "Selection background/border color",
+    "message": "Selection background/border"
   },
   "selectionTextExample": {
     "message": "Selected text",
@@ -152,7 +152,7 @@
     "description": "启用/禁用插件"
   },
   "ctrlCopy": {
-    "message": "Copy only while holding Ctrl",
+    "message": "Copy only while holding Ctrl / ⌘",
     "description": "按住 Ctrl 键才触发复制"
   },
   "dragSelectCopy": {
@@ -167,16 +167,36 @@
     "message": "Shortcut key",
     "description": "Drag-select copy shortcut key"
   },
-  "dragSelectKey_Shift": {
+  "elementScreenshot": {
+    "message": "Hold a key to screenshot the hovered element",
+    "description": "Element screenshot toggle"
+  },
+  "elementScreenshotHint": {
+    "message": "Hover over a page element and hold the shortcut key alone (other keys held at the same time disable it) to highlight it. Release to screenshot the element and copy it to the clipboard. Screenshots are not saved to history.",
+    "description": "Element screenshot hint"
+  },
+  "elementScreenshotKey": {
+    "message": "Shortcut key",
+    "description": "Element screenshot shortcut key"
+  },
+  "tooFast": {
+    "message": "You're going too fast, please give me a moment to rest~",
+    "description": "Capture too fast"
+  },
+  "shortcutConflict": {
+    "message": "Shortcut keys are duplicated, please change them before saving",
+    "description": "Shortcut key conflict"
+  },
+  "shortcutKey_Shift": {
     "message": "Shift"
   },
-  "dragSelectKey_Control": {
+  "shortcutKey_Control": {
     "message": "Ctrl"
   },
-  "dragSelectKey_Alt": {
+  "shortcutKey_Alt": {
     "message": "Alt"
   },
-  "dragSelectKey_Meta": {
+  "shortcutKey_Meta": {
     "message": "Meta (⌘)"
   },
   "copyImageFailed": {

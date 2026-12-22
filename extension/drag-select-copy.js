@@ -3,12 +3,17 @@
  * 依赖 DOM API，由 content-script.js 创建并控制启停
  */
 const DragSelectCopy = (() => {
-  const KEYS = ["Shift", "Control", "Alt", "Meta"];
-  const HIGHLIGHT_COLOR = "#51b362";
+  const utils =
+    (typeof globalThis !== "undefined" && globalThis.ShortcutUtils) ||
+    (typeof module !== "undefined" && module.require ? module.require("./shortcut-utils.js") : null);
+  const { KEYS, HIGHLIGHT_COLOR } = utils;
 
   function normalizeKey(key) {
-    return KEYS.includes(key) ? key : "Shift";
+    return utils.normalizeKey(key, "Shift");
   }
+
+  const normalizeColor = utils.normalizeColor;
+  const hexToRgba = utils.hexToRgba;
 
   function isWordChar(ch) {
     if (!ch) return false;
@@ -81,9 +86,10 @@ const DragSelectCopy = (() => {
       this.onCopyImage = onCopyImage;
       this.enabled = false;
       this.key = "Shift";
+      this.color = HIGHLIGHT_COLOR;
       this.session = null;
       this.pointer = null;
-      this.highlight = null;
+      this.highlightBox = new utils.HighlightBox("data-ac-drag-highlight");
       this._handledKeyup = null;
 
       this._onKeyDown = this._onKeyDown.bind(this);
@@ -97,9 +103,13 @@ const DragSelectCopy = (() => {
       window.addEventListener("blur", this._onBlur);
     }
 
-    setConfig({ enabled, key } = {}) {
+    setConfig({ enabled, key, color } = {}) {
       this.enabled = enabled === true;
       this.key = normalizeKey(key);
+      if (color !== undefined) {
+        this.color = normalizeColor(color);
+        this.highlightBox.setColor(this.color);
+      }
       if (!this.enabled) this.cancel();
     }
 
@@ -119,6 +129,10 @@ const DragSelectCopy = (() => {
       this._hideHighlight();
     }
 
+    isSelecting() {
+      return this.session !== null;
+    }
+
     _onKeyDown(e) {
       if (!this.enabled || !this.isActive()) return;
       if (e.key !== this.key || e.repeat || this.session) return;
@@ -127,7 +141,8 @@ const DragSelectCopy = (() => {
         return;
       }
       if (!this.pointer) return;
-      this._start(this.pointer.x, this.pointer.y);
+      // 先进入待激活状态，鼠标移动后才真正开始划选，避免误触
+      this.session = { pending: true, startX: this.pointer.x, startY: this.pointer.y };
     }
 
     _onKeyUp(e) {
@@ -136,6 +151,7 @@ const DragSelectCopy = (() => {
       const session = this.session;
       this.session = null;
       this._hideHighlight();
+      if (session.pending) return;
       if (session.type === "image") {
         if (session.image) this.onCopyImage(session.image);
       } else {
@@ -152,6 +168,11 @@ const DragSelectCopy = (() => {
       if (!this.session) return;
       if (!this.enabled || !this.isActive()) {
         this.cancel();
+        return;
+      }
+      if (this.session.pending) {
+        if (e.clientX === this.session.startX && e.clientY === this.session.startY) return;
+        this._start(e.clientX, e.clientY);
         return;
       }
       const el = document.elementFromPoint(e.clientX, e.clientY);
@@ -221,6 +242,8 @@ const DragSelectCopy = (() => {
     }
 
     _start(x, y) {
+      this.session = null;
+      this._hideHighlight();
       const el = document.elementFromPoint(x, y);
       if (!el || isEditable(el)) return;
 
@@ -286,35 +309,19 @@ const DragSelectCopy = (() => {
       }
     }
 
-    _ensureHighlight() {
-      if (this.highlight && this.highlight.isConnected !== false) return this.highlight;
-      const div = document.createElement("div");
-      div.setAttribute("data-ac-drag-highlight", "");
-      div.style.cssText =
-        `position:fixed;z-index:2147483646;pointer-events:none;display:none;` +
-        `box-sizing:border-box;border:3px solid ${HIGHLIGHT_COLOR};border-radius:2px;` +
-        `background:rgba(81,179,98,0.12);`;
-      (document.body || document.documentElement).appendChild(div);
-      this.highlight = div;
-      return div;
-    }
-
     _showHighlight(image) {
-      const div = this._ensureHighlight();
-      const rect = image.getBoundingClientRect();
-      div.style.display = "block";
-      div.style.left = `${rect.left}px`;
-      div.style.top = `${rect.top}px`;
-      div.style.width = `${rect.width}px`;
-      div.style.height = `${rect.height}px`;
+      this.highlightBox.show(image);
     }
 
     _hideHighlight() {
-      if (this.highlight) this.highlight.style.display = "none";
+      this.highlightBox.hide();
     }
   }
 
   DragSelectCopy.KEYS = KEYS;
+  DragSelectCopy.HIGHLIGHT_COLOR = HIGHLIGHT_COLOR;
+  DragSelectCopy.normalizeColor = normalizeColor;
+  DragSelectCopy.hexToRgba = hexToRgba;
   DragSelectCopy.normalizeKey = normalizeKey;
   DragSelectCopy.expandWord = expandWord;
   return DragSelectCopy;

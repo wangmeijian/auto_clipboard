@@ -12,6 +12,8 @@ const SETTINGS_DEFAULTS = {
   ctrlCopy: false,
   dragSelectCopy: false,
   dragSelectCopyKey: "Shift",
+  elementScreenshot: false,
+  elementScreenshotKey: "Alt",
   passwordQuickView: true,
   cleanText: true,
   plainTextCopy: false,
@@ -78,9 +80,9 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
   ];
 
   const themeOptions = Theme.OPTIONS.map((value) => ({ value, label: t(`theme_${value}`) }));
-  const dragSelectKeyOptions = DragSelectCopy.KEYS.map((value) => ({
+  const shortcutKeyOptions = DragSelectCopy.KEYS.map((value) => ({
     value,
-    label: t(`dragSelectKey_${value}`),
+    label: t(`shortcutKey_${value}`),
   }));
 
   const optionsHTML = `
@@ -97,7 +99,19 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
               <label class="settings-row settings-row--sub">
                 <span class="settings-row__label">${t("dragSelectCopyKey")}</span>
                 <select class="settings-select" name="dragSelectCopyKey">
-                  ${dragSelectKeyOptions
+                  ${shortcutKeyOptions
+                    .map(({ value, label }) => `<option value="${esc(value)}">${esc(label)}</option>`)
+                    .join("")}
+                </select>
+              </label>
+            </div>
+            ${toggleRow("elementScreenshot", "elementScreenshot")}
+            <div class="settings-suboption">
+              <p class="settings-hint">${t("elementScreenshotHint")}</p>
+              <label class="settings-row settings-row--sub">
+                <span class="settings-row__label">${t("elementScreenshotKey")}</span>
+                <select class="settings-select" name="elementScreenshotKey">
+                  ${shortcutKeyOptions
                     .map(({ value, label }) => `<option value="${esc(value)}">${esc(label)}</option>`)
                     .join("")}
                 </select>
@@ -195,8 +209,8 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
   const preview = dq("#preview");
   const selectionPreview = dq("#selectionPreview");
   const tips = dq(".option_tips");
-  const CHECKBOXES = ["ctrlCopy", "dragSelectCopy", "tooltip", "contextMenu", "passwordQuickView", "cleanText", "plainTextCopy", "forcePaste"];
-  const VALUES = ["background", "color", "selectionBgColor", "selectionTextColor", "copyFormat", "dragSelectCopyKey", "historyMaxLength", "historyExpireDays", "language", "theme"];
+  const CHECKBOXES = ["ctrlCopy", "dragSelectCopy", "elementScreenshot", "tooltip", "contextMenu", "passwordQuickView", "cleanText", "plainTextCopy", "forcePaste"];
+  const VALUES = ["background", "color", "selectionBgColor", "selectionTextColor", "copyFormat", "dragSelectCopyKey", "elementScreenshotKey", "historyMaxLength", "historyExpireDays", "language", "theme"];
 
   const updatePreview = () => {
     preview.style.background = form.background.value;
@@ -224,6 +238,7 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
       ...config,
       copyFormat: CopyFormatter.normalizeFormat(config.copyFormat),
       dragSelectCopyKey: DragSelectCopy.normalizeKey(config.dragSelectCopyKey),
+      elementScreenshotKey: ElementScreenshot.normalizeKey(config.elementScreenshotKey),
       historyMaxLength: normalizedHistory.maxLength,
       historyExpireDays: normalizedHistory.expireDays,
       language: I18n.getLanguage(),
@@ -231,7 +246,41 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
     });
   });
 
+  let tipsTimer = null;
+  let tipsIsError = false;
+  const showTips = (text, isError = false) => {
+    tipsIsError = isError;
+    tips.textContent = text;
+    tips.classList.toggle("option_tips--error", isError);
+    tips.style.display = "inline-block";
+    clearTimeout(tipsTimer);
+    tipsTimer = setTimeout(() => {
+      tips.style.display = "none";
+      tipsIsError = false;
+    }, isError ? 2500 : 1500);
+  };
+  const clearTips = () => {
+    clearTimeout(tipsTimer);
+    tips.style.display = "none";
+    tips.classList.remove("option_tips--error");
+    tipsIsError = false;
+  };
+
+  const hasShortcutConflict = () =>
+    ShortcutUtils.isShortcutConflict(
+      form.dragSelectCopy.checked,
+      DragSelectCopy.normalizeKey(form.dragSelectCopyKey.value),
+      form.elementScreenshot.checked,
+      ElementScreenshot.normalizeKey(form.elementScreenshotKey.value)
+    );
+
   dq("#submit").addEventListener("click", async () => {
+    const dragSelectKey = DragSelectCopy.normalizeKey(form.dragSelectCopyKey.value);
+    const elementScreenshotKey = ElementScreenshot.normalizeKey(form.elementScreenshotKey.value);
+    if (hasShortcutConflict()) {
+      showTips(t("shortcutConflict"), true);
+      return;
+    }
     const data = new FormData(form);
     await chrome.storage.sync.set({
       background: data.get("background"),
@@ -240,7 +289,9 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
       selectionTextColor: data.get("selectionTextColor"),
       ctrlCopy: data.get("ctrlCopy"),
       dragSelectCopy: form.dragSelectCopy.checked,
-      dragSelectCopyKey: DragSelectCopy.normalizeKey(form.dragSelectCopyKey.value),
+      dragSelectCopyKey: dragSelectKey,
+      elementScreenshot: form.elementScreenshot.checked,
+      elementScreenshotKey: elementScreenshotKey,
       tooltip: data.get("tooltip"),
       contextMenu: data.get("contextMenu"),
       passwordQuickView: form.passwordQuickView.checked,
@@ -257,16 +308,14 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
     // popup 直接操作 contextMenus 会与 background 竞争，导致菜单闪烁
     // 容量 / 过期配置立即生效
     onHistoryChange(await HistoryStore.update((history) => history));
-    tips.style.display = "inline-block";
-    setTimeout(() => {
-      tips.style.display = "none";
-    }, 1500);
+    showTips(t("saveSuccess"));
   });
 
   form.addEventListener("reset", (e) => {
     e.preventDefault();
     fill({ ...SETTINGS_DEFAULTS, language: form.language.value });
     Theme.set(form.theme.value);
+    if (tipsIsError) clearTips();
   });
 
   form.addEventListener("change", (e) => {
@@ -274,6 +323,11 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
     if (e.target.name === "theme") Theme.set(e.target.value);
     if (["background", "color", "selectionBgColor", "selectionTextColor"].includes(e.target.name)) {
       updatePreview();
+    }
+    // 两个功能都开启且快捷键相同时立即提示，不必等到点击保存
+    if (["dragSelectCopy", "elementScreenshot", "dragSelectCopyKey", "elementScreenshotKey"].includes(e.target.name)) {
+      if (hasShortcutConflict()) showTips(t("shortcutConflict"), true);
+      else if (tipsIsError) clearTips();
     }
   });
 

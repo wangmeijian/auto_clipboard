@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "action": {
     "default_icon": {              
       "16": "images/icon@128.png",   
@@ -45,7 +45,9 @@
         "copy-formatter.js",
         "theme.js",
         "history-panel.js",
+        "shortcut-utils.js",
         "drag-select-copy.js",
+        "element-screenshot.js",
         "content-script.js"
       ],
       "match_about_blank": true,

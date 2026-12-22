@@ -146,7 +146,7 @@ function setup(env, opts = {}) {
     onCopyText: () => calls.text++,
     onCopyImage: (img) => calls.images.push(img),
   });
-  instance.setConfig({ enabled: opts.enabled !== false, key: opts.key || "Shift" });
+  instance.setConfig({ enabled: opts.enabled !== false, key: opts.key || "Shift", color: opts.color });
   return { instance, calls };
 }
 
@@ -157,6 +157,34 @@ test("normalizeKey：默认 Shift，支持四种修饰键，非法值回退 Shif
   assert.equal(normalizeKey("Control"), "Control");
   assert.equal(normalizeKey("Meta"), "Meta");
   assert.equal(normalizeKey("a"), "Shift");
+});
+
+test("图片高亮边框色应用 selectionBgColor，配置变化时实时更新", () => {
+  const env = createEnv();
+  env.setPoint(10, 10, { el: env.image });
+  env.setPoint(11, 10, { el: env.image });
+  const { instance } = setup(env, { color: "#ff0000" });
+
+  env.mousemove(10, 10);
+  env.keydown("Shift");
+  env.mousemove(11, 10);
+  assert.equal(env.highlightDiv.style.display, "block");
+  assert.match(env.highlightDiv.style.cssText, /border:3px solid #ff0000/);
+  assert.match(env.highlightDiv.style.cssText, /rgba\(255,0,0,0\.12\)/);
+
+  instance.setConfig({ enabled: true, key: "Shift", color: "#00f" });
+  assert.match(env.highlightDiv.style.cssText, /border:3px solid #0000ff/);
+  assert.match(env.highlightDiv.style.cssText, /display:block/);
+  env.keyup("Shift");
+});
+
+test("normalizeColor：合法十六进制归一化，非法值回退默认色", () => {
+  const { normalizeColor, hexToRgba } = DragSelectCopy;
+  assert.equal(normalizeColor("#ff0000"), "#ff0000");
+  assert.equal(normalizeColor("#f00"), "#ff0000");
+  assert.equal(normalizeColor("red"), "#51b362");
+  assert.equal(normalizeColor(null), "#51b362");
+  assert.equal(hexToRgba("#00ff00", 0.2), "rgba(0,255,0,0.2)");
 });
 
 test("expandWord：英文按单词、中文按连续汉字、标点回退单字符", () => {
@@ -173,17 +201,22 @@ test("expandWord：英文按单词、中文按连续汉字、标点回退单字�
   assert.deepEqual(expandWord("", 0), { start: 0, end: 0 });
 });
 
-test("悬停文字按下快捷键：立即选中当前词，移动鼠标连续选中，松开后复制", () => {
+test("悬停文字按下快捷键并移动鼠标后选中当前词，继续移动连续选中，松开后复制", () => {
   const env = createEnv();
   const textOwner = env.makeEl({ tagName: "P" });
   env.textNode._owner = textOwner;
   env.setPoint(10, 10, { el: textOwner, offset: 2 });
+  env.setPoint(11, 10, { el: textOwner, offset: 2 });
   env.setPoint(30, 10, { el: textOwner, offset: 11 });
   const { instance, calls } = setup(env);
 
   env.mousemove(10, 10);
   env.keydown("Shift");
+  // 按下快捷键但鼠标未移动：不选中
+  assert.equal(env.selection.ranges.length, 0);
 
+  // 移动 1px 后开始选中当前词
+  env.mousemove(11, 10);
   assert.equal(env.selection.ranges.length, 1);
   assert.equal(env.selection.ranges[0].startOffset, 0);
   assert.equal(env.selection.ranges[0].endOffset, 5);
@@ -209,6 +242,7 @@ test("移动鼠标时按整词/整串数字吸附选区，不逐字选中", () =
   env.textNode = textNode;
   // 光标落在 123456 中间（下标 5）
   env.setPoint(10, 10, { el: p, node: textNode, offset: 5 });
+  env.setPoint(11, 10, { el: p, node: textNode, offset: 5 });
   // 移到 3.14 中间（下标 18）
   env.setPoint(20, 10, { el: p, node: textNode, offset: 18 });
   // 移到「数字」中间（下标 14）
@@ -217,6 +251,7 @@ test("移动鼠标时按整词/整串数字吸附选区，不逐字选中", () =
 
   env.mousemove(10, 10);
   env.keydown("Shift");
+  env.mousemove(11, 10);
   assert.equal(env.selection.ranges[0].startOffset, 3);
   assert.equal(env.selection.ranges[0].endOffset, 9);
 
@@ -239,11 +274,13 @@ test("向左移动时选中整词的开头", () => {
   textNode._owner = p;
   env.textNode = textNode;
   env.setPoint(10, 10, { el: p, node: textNode, offset: 8 });
+  env.setPoint(11, 10, { el: p, node: textNode, offset: 8 });
   env.setPoint(20, 10, { el: p, node: textNode, offset: 1 });
   setup(env);
 
   env.mousemove(10, 10);
   env.keydown("Shift");
+  env.mousemove(11, 10);
   assert.equal(env.selection.ranges[0].startOffset, 6);
   assert.equal(env.selection.ranges[0].endOffset, 10);
 
@@ -277,15 +314,19 @@ test("快捷键可配置：Alt 触发、Shift 不触发", () => {
   const p = env.makeEl({ tagName: "P" });
   env.textNode._owner = p;
   env.setPoint(10, 10, { el: p, offset: 2 });
+  env.setPoint(11, 10, { el: p, offset: 2 });
+  env.setPoint(12, 10, { el: p, offset: 2 });
   const { calls } = setup(env, { key: "Alt" });
 
   env.mousemove(10, 10);
   env.keydown("Shift");
+  env.mousemove(11, 10);
   assert.equal(env.selection.ranges.length, 0);
   env.keyup("Shift");
   assert.equal(calls.text, 0);
 
   env.keydown("Alt");
+  env.mousemove(12, 10);
   assert.equal(env.selection.ranges.length, 1);
   env.keyup("Alt");
   assert.equal(calls.text, 1);
@@ -294,10 +335,14 @@ test("快捷键可配置：Alt 触发、Shift 不触发", () => {
 test("悬停图片按下快捷键选中图片，松开复制图片且不按文本复制", () => {
   const env = createEnv();
   env.setPoint(50, 50, { el: env.image });
+  env.setPoint(51, 50, { el: env.image });
   const { instance, calls } = setup(env);
 
   env.mousemove(50, 50);
   env.keydown("Shift");
+  assert.notEqual(env.highlightDiv.style.display, "block");
+
+  env.mousemove(51, 50);
   assert.equal(env.highlightDiv.style.display, "block");
   assert.equal(calls.images.length, 0);
 
@@ -314,11 +359,13 @@ test("从文字移动到图片：切换为图片选中并清除文字选区", ()
   const p = env.makeEl({ tagName: "P" });
   env.textNode._owner = p;
   env.setPoint(10, 10, { el: p, offset: 2 });
+  env.setPoint(11, 10, { el: p, offset: 2 });
   env.setPoint(50, 50, { el: env.link });
   const { calls } = setup(env);
 
   env.mousemove(10, 10);
   env.keydown("Shift");
+  env.mousemove(11, 10);
   assert.equal(env.selection.ranges.length, 1);
 
   env.mousemove(50, 50);
@@ -343,10 +390,32 @@ test("输入框上不触发；窗口失焦取消当前划选", () => {
   const p = env.makeEl({ tagName: "P" });
   env.textNode._owner = p;
   env.setPoint(20, 20, { el: p, offset: 2 });
+  env.setPoint(21, 20, { el: p, offset: 2 });
   env.mousemove(20, 20);
   env.keydown("Shift");
+  env.mousemove(21, 20);
   assert.equal(env.selection.ranges.length, 1);
   env.blur();
   env.keyup("Shift");
   assert.equal(calls.text, 0);
+});
+
+test("按下快捷键后未移动鼠标就松开：不选中也不复制", () => {
+  const env = createEnv();
+  const p = env.makeEl({ tagName: "P" });
+  env.textNode._owner = p;
+  env.setPoint(10, 10, { el: p, offset: 2 });
+  const { instance, calls } = setup(env);
+
+  env.mousemove(10, 10);
+  env.keydown("Shift");
+  // 鼠标坐标未变化不激活
+  env.mousemove(10, 10);
+  assert.equal(env.selection.ranges.length, 0);
+
+  const keyupEvent = env.keyup("Shift");
+  assert.equal(calls.text, 0);
+  assert.equal(calls.images.length, 0);
+  assert.equal(instance.isHandledEvent(keyupEvent), true);
+  assert.equal(instance.isSelecting(), false);
 });

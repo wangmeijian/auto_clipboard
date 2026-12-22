@@ -1,4 +1,4 @@
-importScripts("i18n.js", "history-store.js");
+importScripts("i18n.js", "history-store.js", "capture-rate-limit.js");
 
 const i18n = (key) => I18n.t(key);
 // content script 通过 background 获取语言包，监听需在顶层同步注册
@@ -350,8 +350,32 @@ chrome.contextMenus.onClicked.addListener(async ({ menuItemId, pageUrl }) => {
 });
 
 // 划选复制：由 background 代取图片，绕过页面跨域限制
+// 元素截图复制：由 background 调用 captureVisibleTab 截取当前标签页可视区域
+const captureRateLimiter = CaptureRateLimit.createRateLimiter();
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (!message || message.type !== "fetchImage" || sender.id !== chrome.runtime.id) return;
+  if (!message || sender.id !== chrome.runtime.id) return;
+  if (message.type === "captureVisibleTab") {
+    (async () => {
+      let slot = null;
+      try {
+        if (!sender.tab || typeof sender.tab.windowId !== "number") throw new Error("no tab");
+        slot = captureRateLimiter.tryAcquire();
+        if (!slot) {
+          sendResponse({ ok: false, reason: "rate-limit" });
+          return;
+        }
+        const dataUrl = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: "png" });
+        sendResponse({ ok: true, dataUrl });
+      } catch (e) {
+        // 失败调用不占用限流额度
+        if (slot) captureRateLimiter.release(slot);
+        const rateLimited = /MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND/.test(String(e && e.message));
+        sendResponse({ ok: false, reason: rateLimited ? "rate-limit" : undefined });
+      }
+    })();
+    return true;
+  }
+  if (message.type !== "fetchImage") return;
   (async () => {
     try {
       const response = await fetch(message.url);
