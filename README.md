@@ -22,11 +22,13 @@ English | [简体中文](README.zh-CN.md)
 
 - **Bypass copy restrictions** — Unlocks pages that block copying or text selection; optional force-paste mode
 - **Auto copy** — Copies text as soon as you select it and strips appended copyright notices; configurable per site, with a context-menu entry and an on/off toggle
+- **Hold to drag-select** — Hover over text or an image, hold a shortcut key and swipe to select word by word; release to copy, images included. The key and highlight color are configurable
+- **Element screenshot** — Hover over any page element and hold a shortcut key alone to highlight it; release to capture and copy it to the clipboard. Long or wide elements are stitched automatically, and screenshots stay out of history
 - **Clipboard history** — Search, pin, and filter by type; detects links and JSON automatically; remembers the source page so you can jump back to it
 - **Quick panel** — Press `Alt+Shift+V` to open your history and fill any input field in one click
 - **History management** — Set the maximum number of entries and an expiration time; import and export supported; offers a one-click "Clear all" when you delete more than 10 entries within 10 seconds
 - **Password peek** — View and copy the contents of password fields
-- **Personalization** — Draggable toast with custom colors, theme that follows the system, and a Chinese / English interface
+- **Personalization** — Draggable toast with custom colors, theme that follows the system, and a Chinese / English interface; shortcut keys are checked for conflicts
 
 ## Disclaimer ⚠️
 
