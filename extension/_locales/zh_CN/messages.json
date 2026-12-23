@@ -136,7 +136,7 @@
     "description": "Element screenshot toggle"
   },
   "elementScreenshotHint": {
-    "message": "鼠标悬停在页面元素上，单独按住快捷键高亮当前元素（同时按住其他键不生效），松开后自动截图并复制到剪切板；截图不计入历史记录",
+    "message": "鼠标悬停在页面元素上，单独按住快捷键高亮当前元素，松开后自动截图并复制到剪切板；同时按住 Shift 依次悬停连续相邻的兄弟元素，可合并截图这些元素（按住其他键不生效）；截图不计入历史记录",
     "description": "Element screenshot hint"
   },
   "elementScreenshotKey": {

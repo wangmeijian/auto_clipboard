@@ -86,6 +86,50 @@ const ElementScreenshot = (() => {
     return utils.isOnlyModifier(e, key);
   }
 
+  // 事件上只按下了配置键 + Shift
+  function isKeyWithShift(e, key) {
+    if (key === "Shift") return false;
+    return (
+      Boolean(e.shiftKey) &&
+      Boolean(e.ctrlKey) === (key === "Control") &&
+      Boolean(e.altKey) === (key === "Alt") &&
+      Boolean(e.metaKey) === (key === "Meta")
+    );
+  }
+
+  function isAdjacentSibling(a, b) {
+    if (!a || !b || !a.parentElement || a.parentElement !== b.parentElement) return false;
+    return a.previousElementSibling === b || a.nextElementSibling === b;
+  }
+
+  // 返回 element 自身或祖先中，直接子级为 parent 的那个节点
+  function ancestorChildOf(element, parent) {
+    let node = element;
+    while (node && node.parentElement) {
+      if (node.parentElement === parent) return node;
+      node = node.parentElement;
+    }
+    return null;
+  }
+
+  function computeUnionRect(elements) {
+    let left = Infinity;
+    let top = Infinity;
+    let right = -Infinity;
+    let bottom = -Infinity;
+    (elements || []).forEach((el) => {
+      if (!el || typeof el.getBoundingClientRect !== "function") return;
+      const r = el.getBoundingClientRect();
+      if (!r) return;
+      left = Math.min(left, r.left);
+      top = Math.min(top, r.top);
+      right = Math.max(right, r.left + r.width);
+      bottom = Math.max(bottom, r.top + r.height);
+    });
+    if (!isFinite(left)) return { left: 0, top: 0, width: 0, height: 0 };
+    return { left, top, width: right - left, height: bottom - top };
+  }
+
   /**
    * @desc 计算需要滚动到的位置，使 [docStart, docStart + size] 完整经过视口
    * @arg {number} docStart 元素在文档滚动方向上的起点
@@ -198,6 +242,8 @@ const ElementScreenshot = (() => {
       this.pointer = null;
       this.highlightBox = new utils.HighlightBox("data-ac-screenshot-highlight");
       this._handledKeyup = null;
+      this._suppressedKeys = new Set();
+      this._shiftDown = false;
 
       this._onKeyDown = this._onKeyDown.bind(this);
       this._onKeyUp = this._onKeyUp.bind(this);
@@ -228,10 +274,15 @@ const ElementScreenshot = (() => {
         this._handledKeyup = null;
         return true;
       }
+      if (event && this._suppressedKeys.delete(event.key)) return true;
       return false;
     }
 
     cancel() {
+      if (this.session && this.session.group) {
+        if (this._shiftDown) this._suppressedKeys.add("Shift");
+        if (this.key === "Control" || this.key === "Meta") this._suppressedKeys.add(this.key);
+      }
       this.session = null;
       this._hideHighlight();
     }
@@ -244,35 +295,68 @@ const ElementScreenshot = (() => {
       if (e.repeat) return;
       const code = e.code || e.key;
       if (code) this.pressed.add(code);
+      if (e.key === "Shift") this._shiftDown = true;
       if (!this.enabled || !this.isActive()) return;
       if (this.session) {
+        if (!this.session.group && this.key !== "Shift" && e.key === "Shift" && isKeyWithShift(e, this.key)) {
+          // 按住单个快捷键后再按 Shift，切换为兄弟元素累积模式
+          this.session.group = true;
+          this.session.elements = this.session.element ? [this.session.element] : [];
+          return;
+        }
         // 按住快捷键期间又按下了其他键，本次操作作废
         if (e.key !== this.key) this.cancel();
         return;
       }
       if (e.key !== this.key) return;
-      if (!isOnlyModifier(e, this.key)) return;
-      if (this.pressed.size !== 1) return;
+      const group = isKeyWithShift(e, this.key);
+      const single = isOnlyModifier(e, this.key);
+      if (!group && !single) return;
+      if (this.pressed.size !== (group ? 2 : 1)) return;
       if (!this.pointer) return;
+      this._suppressedKeys.clear();
       // 先进入待激活状态，鼠标移动后才高亮元素，避免误触
-      this.session = { pending: true, startX: this.pointer.x, startY: this.pointer.y, element: null };
+      this.session = {
+        pending: true,
+        group,
+        startX: this.pointer.x,
+        startY: this.pointer.y,
+        element: null,
+        elements: [],
+      };
     }
 
     _onKeyUp(e) {
       const code = e.code || e.key;
       if (code) this.pressed.delete(code);
-      if (!this.session || e.key !== this.key) return;
+      if (e.key === "Shift") this._shiftDown = false;
+      if (!this.session) return;
+      const isKey = e.key === this.key;
+      const isGroupShift = this.session.group && e.key === "Shift";
+      if (!isKey && !isGroupShift) return;
       this._handledKeyup = e;
       const session = this.session;
       this.session = null;
       this._hideHighlight();
+      if (session.group) {
+        // 先松开的修饰键消费掉本次事件，另一个键后续松开也不能再触发自动复制
+        if (isGroupShift) {
+          if (this.key !== "Shift") this._suppressedKeys.add(this.key);
+        } else {
+          this._suppressedKeys.add("Shift");
+        }
+        if (!session.pending && session.elements.length) this.onCapture(session.elements.slice());
+        return;
+      }
       if (session.pending) return;
       if (session.element) this.onCapture(session.element);
     }
 
     _onBlur() {
       this.pressed.clear();
+      this._shiftDown = false;
       this.cancel();
+      this._suppressedKeys.clear();
     }
 
     _onMouseMove(e) {
@@ -284,12 +368,79 @@ const ElementScreenshot = (() => {
       }
       if (this.session.pending) {
         if (e.clientX === this.session.startX && e.clientY === this.session.startY) return;
-        this.session = { element: null };
+        this.session.pending = false;
+        if (this.session.group && !this.session.elements.length) {
+          const startEl = document.elementFromPoint(this.session.startX, this.session.startY);
+          if (startEl) this.session.elements.push(startEl);
+        }
       }
       const el = document.elementFromPoint(e.clientX, e.clientY);
+      if (this.session.group) {
+        this._updateGroupElements(el);
+        if (this.session.elements.length) this.highlightBox.showRect(computeUnionRect(this.session.elements));
+        return;
+      }
       if (!el || el === this.session.element) return;
       this.session.element = el;
       this.highlightBox.show(el);
+    }
+
+    _updateGroupElements(el) {
+      if (!el) return;
+      const elements = this.session.elements;
+      if (!elements.length) {
+        elements.push(el);
+        return;
+      }
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      const parent = first.parentElement;
+      if (parent) {
+        // 悬停在已有兄弟元素内部的子节点时，回溯到该兄弟元素本身
+        const candidate = ancestorChildOf(el, parent);
+        if (candidate) {
+          if (elements.includes(candidate)) return;
+          if (first.previousElementSibling === candidate) {
+            elements.unshift(candidate);
+            return;
+          }
+          if (last.nextElementSibling === candidate) {
+            elements.push(candidate);
+            return;
+          }
+          this.session.elements = [candidate];
+          return;
+        }
+      }
+      // 悬停元素与当前选择不在同一父级：向上寻找共同父级下的相邻兄弟
+      let node = el;
+      while (node && node.parentElement) {
+        const ancestorParent = node.parentElement;
+        const promoted = [];
+        let matched = true;
+        for (const item of elements) {
+          const child = ancestorChildOf(item, ancestorParent);
+          if (!child) {
+            matched = false;
+            break;
+          }
+          if (!promoted.includes(child)) promoted.push(child);
+        }
+        if (matched) {
+          const promotedFirst = promoted[0];
+          const promotedLast = promoted[promoted.length - 1];
+          if (promotedFirst.previousElementSibling === node) {
+            this.session.elements = [node, ...promoted];
+          } else if (promotedLast.nextElementSibling === node) {
+            this.session.elements = [...promoted, node];
+          } else {
+            this.session.elements = [node];
+          }
+          return;
+        }
+        node = node.parentElement;
+      }
+      this.session.elements = [el];
     }
 
     _hideHighlight() {
@@ -303,6 +454,10 @@ const ElementScreenshot = (() => {
   ElementScreenshot.hexToRgba = hexToRgba;
   ElementScreenshot.normalizeKey = normalizeKey;
   ElementScreenshot.computeCrop = computeCrop;
+  ElementScreenshot.computeUnionRect = computeUnionRect;
+  ElementScreenshot.isKeyWithShift = isKeyWithShift;
+  ElementScreenshot.isAdjacentSibling = isAdjacentSibling;
+  ElementScreenshot.ancestorChildOf = ancestorChildOf;
   ElementScreenshot.computeDestOffset = computeDestOffset;
   ElementScreenshot.computeCanvasScale = computeCanvasScale;
   ElementScreenshot.computeScrollPositions = computeScrollPositions;

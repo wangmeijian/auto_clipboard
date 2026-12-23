@@ -842,9 +842,10 @@ class AutoClipboard {
    * @desc 临时隐藏遮挡元素的 fixed / sticky 浮层（如吸顶导航），避免每段截图被遮挡
    *   使用 visibility 而非 display，避免引发布局变化；只记录首次隐藏前的状态
    */
-  _hideOverlays(element, hiddenOverlays) {
-    if (typeof document.elementsFromPoint !== "function" || typeof element.contains !== "function") return;
-    const rect = element.getBoundingClientRect();
+  _hideOverlays(targets, hiddenOverlays) {
+    if (typeof document.elementsFromPoint !== "function") return;
+    const elements = Array.isArray(targets) ? targets : [targets];
+    const rect = ElementScreenshot.computeUnionRect(elements);
     const left = Math.max(0, rect.left);
     const top = Math.max(0, rect.top);
     const right = Math.min(window.innerWidth, rect.left + rect.width);
@@ -852,9 +853,16 @@ class AutoClipboard {
     if (!(right > left) || !(bottom > top)) return;
     const cx = (left + right) / 2;
     const sampleY = [top + 1, (top + bottom) / 2, bottom - 1];
+    const isTarget = (node) =>
+      elements.some(
+        (el) =>
+          node === el ||
+          (typeof el.contains === "function" && el.contains(node)) ||
+          (typeof node.contains === "function" && node.contains(el))
+      );
     sampleY.forEach((y) => {
       document.elementsFromPoint(cx, y).forEach((node) => {
-        if (node === element || element.contains(node) || (node.contains && node.contains(element))) return;
+        if (isTarget(node)) return;
         if (hiddenOverlays.has(node)) return;
         const style = window.getComputedStyle(node);
         if (style.position === "fixed" || style.position === "sticky") {
@@ -878,11 +886,12 @@ class AutoClipboard {
    *   元素超出视口时，分段滚动页面 / 滚动容器并拼接截图
    *   同一时间只允许一次截图，避免分段滚动期间再次触发导致滚动位置互相覆盖
    */
-  async _copyElementScreenshot(element) {
-    if (!chrome.runtime?.id || !this._enabled || !element || this._capturingElement) return;
+  async _copyElementScreenshot(target) {
+    const elements = (Array.isArray(target) ? target : [target]).filter(Boolean);
+    if (!chrome.runtime?.id || !this._enabled || !elements.length || this._capturingElement) return;
     this._capturingElement = true;
     try {
-      await this._captureElementScreenshot(element);
+      await this._captureElementScreenshot(elements);
     } catch (e) {
       this._showMessageWithText(i18n("copyImageFailed"), "error");
     } finally {
@@ -890,7 +899,9 @@ class AutoClipboard {
     }
   }
 
-  async _captureElementScreenshot(element) {
+  async _captureElementScreenshot(target) {
+    const elements = Array.isArray(target) ? target : [target];
+    const element = elements[0];
     if (!navigator.clipboard || !window.isSecureContext || typeof ClipboardItem === "undefined") {
       this._showMessageWithText(i18n("copyImageFailed"), "error");
       return;
@@ -902,17 +913,17 @@ class AutoClipboard {
     }
     const dpr = metrics.dpr;
     const getAbsRect = () => {
-      const r = element.getBoundingClientRect();
+      const r = ElementScreenshot.computeUnionRect(elements);
       return { left: r.left + metrics.offsetX, top: r.top + metrics.offsetY, width: r.width, height: r.height };
     };
     // 先触发并等待元素内懒加载图片，避免滚动过程中布局高度变化
-    await this._preloadElementImages(element);
+    await Promise.all(elements.map((el) => this._preloadElementImages(el)));
     await this._waitForPaint();
-    if (element.isConnected === false) {
+    if (elements.some((el) => el.isConnected === false)) {
       this._showMessageWithText(i18n("copyImageFailed"), "error");
       return;
     }
-    const initialRect = element.getBoundingClientRect();
+    const initialRect = ElementScreenshot.computeUnionRect(elements);
 
     // 元素宽高超出可见区域时选择需要滚动的方向（同时超出时优先纵向）
     const containerX = this._findScrollContainer(element, "x");
@@ -1007,7 +1018,7 @@ class AutoClipboard {
             this._scrollWindowTo(pos, window.scrollY);
           }
         }
-        this._hideOverlays(element, hiddenOverlays);
+        this._hideOverlays(elements, hiddenOverlays);
         await this._waitForPaint();
         let result = await chrome.runtime.sendMessage({ type: "captureVisibleTab" });
         // 分段截图时遇到限流稍等重试，首段限流直接提示

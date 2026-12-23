@@ -127,7 +127,16 @@ function createEnv() {
     link,
     makeEl,
     setPoint,
-    keydown: (key, extra = {}) => dispatch(document, "keydown", { key, repeat: false, ...extra }),
+    keydown: (key, extra = {}) =>
+      dispatch(document, "keydown", {
+        key,
+        repeat: false,
+        shiftKey: key === "Shift",
+        ctrlKey: key === "Control",
+        altKey: key === "Alt",
+        metaKey: key === "Meta",
+        ...extra,
+      }),
     keyup: (key) => {
       const event = { key };
       dispatch(document, "keyup", event);
@@ -418,4 +427,39 @@ test("按下快捷键后未移动鼠标就松开：不选中也不复制", () =>
   assert.equal(calls.images.length, 0);
   assert.equal(instance.isHandledEvent(keyupEvent), true);
   assert.equal(instance.isSelecting(), false);
+});
+
+test("Shift 待激活时再按 Alt 取消待激活状态，避免占用元素截图的组合键", () => {
+  const env = createEnv();
+  const p = env.makeEl({ tagName: "P" });
+  env.textNode._owner = p;
+  env.setPoint(10, 10, { el: p, offset: 2 });
+  env.setPoint(11, 10, { el: p, offset: 2 });
+  const { instance, calls } = setup(env);
+
+  env.mousemove(10, 10);
+  env.keydown("Shift");
+  assert.equal(instance.isSelecting(), true);
+  env.keydown("Alt", { shiftKey: true });
+  assert.equal(instance.isSelecting(), false);
+
+  env.mousemove(11, 10);
+  assert.equal(env.selection.ranges.length, 0);
+  env.keyup("Shift");
+  assert.equal(calls.text, 0);
+});
+
+test("同时按住其他修饰键时不启动划选复制", () => {
+  const env = createEnv();
+  const p = env.makeEl({ tagName: "P" });
+  env.textNode._owner = p;
+  env.setPoint(10, 10, { el: p, offset: 2 });
+  env.setPoint(11, 10, { el: p, offset: 2 });
+  const { instance } = setup(env);
+
+  env.mousemove(10, 10);
+  env.keydown("Shift", { ctrlKey: true });
+  assert.equal(instance.isSelecting(), false);
+  env.mousemove(11, 10);
+  assert.equal(env.selection.ranges.length, 0);
 });

@@ -172,7 +172,7 @@
     "description": "Element screenshot toggle"
   },
   "elementScreenshotHint": {
-    "message": "Hover over a page element and hold the shortcut key alone (other keys held at the same time disable it) to highlight it. Release to screenshot the element and copy it to the clipboard. Screenshots are not saved to history.",
+    "message": "Hover over a page element and hold the shortcut key alone to highlight it; release to screenshot the element and copy it to the clipboard. Hold the key with Shift and hover consecutive adjacent sibling elements to capture them together (other keys disable it). Screenshots are not saved to history.",
     "description": "Element screenshot hint"
   },
   "elementScreenshotKey": {

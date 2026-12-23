@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const ElementScreenshot = require("../extension/element-screenshot.js");
+const DragSelectCopy = require("../extension/drag-select-copy.js");
 
 const { normalizeKey, computeCrop, computeDestOffset, computeCanvasScale, computeScrollPositions, getTopFrameMetrics, isFrameSupported, intersectRect, KEYS } = ElementScreenshot;
 
@@ -332,14 +333,14 @@ test("同时按住其他键时不生效：先按其他键或按住期间再按�
   env.setPoint(50, 50, { el: box });
   env.setPoint(51, 50, { el: box });
 
-  // 先按住 Shift 再按 Alt：不启动
+  // 先按住 Control 再按 Alt：不启动
   const first = setup(env);
   env.mousemove(50, 50);
-  env.keydown("Shift");
+  env.keydown("Control");
   env.keydown("Alt");
   assert.notEqual(env.highlightDiv.style.display, "block");
   env.keyup("Alt");
-  env.keyup("Shift");
+  env.keyup("Control");
   assert.equal(first.calls.captures.length, 0);
 
   // 先按住 Alt 再按字母键：取消高亮，松手也不截图
@@ -463,4 +464,253 @@ test("setConfig 关闭时取消进行中的高亮", () => {
   assert.equal(env.highlightDiv.style.display, "none");
   env.keyup("Alt");
   assert.equal(calls.captures.length, 0);
+});
+
+function linkSiblings(parent, children) {
+  children.forEach((el) => {
+    el.parentElement = parent;
+  });
+  children.forEach((el, index) => {
+    el.previousElementSibling = children[index - 1] || null;
+    el.nextElementSibling = children[index + 1] || null;
+  });
+  return children;
+}
+
+test("同时按住 Alt+Shift 依次悬停相邻兄弟元素：合并高亮，松开后一起截图", () => {
+  const env = createEnv();
+  const parent = env.makeEl();
+  const [a, b, c] = linkSiblings(parent, [
+    env.makeEl({ getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 20 }) }),
+    env.makeEl({ getBoundingClientRect: () => ({ left: 50, top: 0, width: 50, height: 20 }) }),
+    env.makeEl({ getBoundingClientRect: () => ({ left: 100, top: 0, width: 50, height: 20 }) }),
+  ]);
+  env.setPoint(10, 10, { el: a });
+  env.setPoint(60, 10, { el: b });
+  env.setPoint(110, 10, { el: c });
+  const { instance, calls } = setup(env);
+
+  env.mousemove(10, 10);
+  env.keydown("Alt");
+  env.keydown("Shift", { altKey: true });
+  env.mousemove(60, 10);
+  assert.equal(env.highlightDiv.style.display, "block");
+  assert.equal(env.highlightDiv.style.left, "0px");
+  assert.equal(env.highlightDiv.style.top, "0px");
+  assert.equal(env.highlightDiv.style.width, "100px");
+  assert.equal(env.highlightDiv.style.height, "20px");
+
+  env.keyup("Alt", { shiftKey: true });
+  assert.equal(calls.captures.length, 1);
+  assert.deepEqual(calls.captures[0], [a, b]);
+  const shiftUp = env.keyup("Shift");
+  assert.equal(instance.isHandledEvent(shiftUp), true);
+});
+
+test("Alt+Shift 先按 Shift 再按 Alt、反向悬停也按 DOM 顺序累积", () => {
+  const env = createEnv();
+  const parent = env.makeEl();
+  const [a, b, c] = linkSiblings(parent, [
+    env.makeEl({ getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 20 }) }),
+    env.makeEl({ getBoundingClientRect: () => ({ left: 50, top: 0, width: 50, height: 20 }) }),
+    env.makeEl({ getBoundingClientRect: () => ({ left: 100, top: 0, width: 50, height: 20 }) }),
+  ]);
+  env.setPoint(110, 10, { el: c });
+  env.setPoint(60, 10, { el: b });
+  env.setPoint(10, 10, { el: a });
+  const { calls } = setup(env);
+
+  env.mousemove(110, 10);
+  env.keydown("Shift");
+  env.keydown("Alt", { shiftKey: true });
+  env.mousemove(60, 10);
+  env.mousemove(10, 10);
+  assert.equal(env.highlightDiv.style.left, "0px");
+  assert.equal(env.highlightDiv.style.width, "150px");
+
+  env.keyup("Shift", { altKey: true });
+  assert.equal(calls.captures.length, 1);
+  assert.deepEqual(calls.captures[0], [a, b, c]);
+  env.keyup("Alt");
+  assert.equal(calls.captures.length, 1);
+});
+
+test("Alt+Shift 先按 Alt 再按 Shift 升级为兄弟元素模式", () => {
+  const env = createEnv();
+  const parent = env.makeEl();
+  const [a, b] = linkSiblings(parent, [
+    env.makeEl({ getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 20 }) }),
+    env.makeEl({ getBoundingClientRect: () => ({ left: 50, top: 0, width: 50, height: 20 }) }),
+  ]);
+  env.setPoint(10, 10, { el: a });
+  env.setPoint(11, 10, { el: a });
+  env.setPoint(60, 10, { el: b });
+  const { calls } = setup(env);
+
+  env.mousemove(10, 10);
+  env.keydown("Alt");
+  env.mousemove(11, 10);
+  assert.equal(env.highlightDiv.style.width, "50px");
+  env.keydown("Shift", { altKey: true });
+  env.mousemove(60, 10);
+  assert.equal(env.highlightDiv.style.width, "100px");
+  env.keyup("Alt", { shiftKey: true });
+  assert.deepEqual(calls.captures[0], [a, b]);
+});
+
+test("Alt+Shift 悬停非相邻兄弟或不同父节点时重置为当前元素", () => {
+  const env = createEnv();
+  const parent = env.makeEl();
+  const [a, , c, d] = linkSiblings(parent, [
+    env.makeEl({ getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 20 }) }),
+    env.makeEl({ getBoundingClientRect: () => ({ left: 50, top: 0, width: 50, height: 20 }) }),
+    env.makeEl({ getBoundingClientRect: () => ({ left: 100, top: 0, width: 50, height: 20 }) }),
+    env.makeEl({ getBoundingClientRect: () => ({ left: 150, top: 0, width: 50, height: 20 }) }),
+  ]);
+  const other = env.makeEl({ getBoundingClientRect: () => ({ left: 200, top: 0, width: 50, height: 20 }) });
+  env.setPoint(10, 10, { el: a });
+  env.setPoint(110, 10, { el: c });
+  env.setPoint(160, 10, { el: d });
+  env.setPoint(210, 10, { el: other });
+  const { calls } = setup(env);
+
+  env.mousemove(10, 10);
+  env.keydown("Alt");
+  env.keydown("Shift", { altKey: true });
+  env.mousemove(110, 10);
+  assert.equal(env.highlightDiv.left, undefined);
+  assert.equal(env.highlightDiv.style.left, "100px");
+  assert.equal(env.highlightDiv.style.width, "50px");
+  env.mousemove(160, 10);
+  assert.equal(env.highlightDiv.style.left, "100px");
+  assert.equal(env.highlightDiv.style.width, "100px");
+  env.mousemove(210, 10);
+  assert.equal(env.highlightDiv.style.left, "200px");
+  assert.equal(env.highlightDiv.style.width, "50px");
+  env.keyup("Alt", { shiftKey: true });
+  assert.deepEqual(calls.captures[0], [other]);
+});
+
+test("Alt+Shift 来回悬停已选中的兄弟元素不会收缩选择范围", () => {
+  const env = createEnv();
+  const parent = env.makeEl();
+  const [a, b] = linkSiblings(parent, [
+    env.makeEl({ getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 20 }) }),
+    env.makeEl({ getBoundingClientRect: () => ({ left: 50, top: 0, width: 50, height: 20 }) }),
+  ]);
+  env.setPoint(10, 10, { el: a });
+  env.setPoint(60, 10, { el: b });
+  const { calls } = setup(env);
+
+  env.mousemove(10, 10);
+  env.keydown("Alt");
+  env.keydown("Shift", { altKey: true });
+  env.mousemove(60, 10);
+  env.mousemove(10, 10);
+  assert.equal(env.highlightDiv.style.width, "100px");
+  env.keyup("Alt", { shiftKey: true });
+  assert.deepEqual(calls.captures[0], [a, b]);
+});
+
+test("配置其他快捷键时，配置键 + Shift 生效，Alt+Shift 不生效", () => {
+  const env = createEnv();
+  const parent = env.makeEl();
+  const [a, b] = linkSiblings(parent, [
+    env.makeEl({ getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 20 }) }),
+    env.makeEl({ getBoundingClientRect: () => ({ left: 50, top: 0, width: 50, height: 20 }) }),
+  ]);
+  env.setPoint(10, 10, { el: a });
+  env.setPoint(60, 10, { el: b });
+  const { calls } = setup(env, { key: "Control" });
+
+  env.mousemove(10, 10);
+  env.keydown("Alt");
+  env.keydown("Shift", { altKey: true });
+  env.mousemove(60, 10);
+  assert.notEqual(env.highlightDiv.style.display, "block");
+  env.keyup("Alt", { shiftKey: true });
+  env.keyup("Shift");
+
+  env.keydown("Shift");
+  env.keydown("Control", { shiftKey: true });
+  env.mousemove(10, 10);
+  assert.equal(env.highlightDiv.style.display, "block");
+  assert.equal(env.highlightDiv.style.width, "100px");
+  env.keyup("Control", { shiftKey: true });
+  assert.equal(calls.captures.length, 1);
+  assert.deepEqual(calls.captures[0], [a, b]);
+});
+
+test("划选复制开启时，先按 Shift 再按 Alt 仍能累积相邻兄弟元素截图", () => {
+  const env = createEnv();
+  const parent = env.makeEl();
+  const [a, b] = linkSiblings(parent, [
+    env.makeEl({ getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 20 }) }),
+    env.makeEl({ getBoundingClientRect: () => ({ left: 50, top: 0, width: 50, height: 20 }) }),
+  ]);
+  env.setPoint(10, 10, { el: a });
+  env.setPoint(60, 10, { el: b });
+  let screenshot = null;
+  const drag = new DragSelectCopy({
+    isActive: () => !(screenshot && screenshot.isSelecting()),
+    onCopyText() {},
+    onCopyImage() {},
+  });
+  drag.setConfig({ enabled: true, key: "Shift" });
+  const { instance, calls } = setup(env);
+  screenshot = instance;
+
+  env.mousemove(10, 10);
+  env.keydown("Shift");
+  env.keydown("Alt", { shiftKey: true });
+  env.mousemove(60, 10);
+  assert.equal(env.highlightDiv.style.width, "100px");
+  env.keyup("Alt", { shiftKey: true });
+  assert.deepEqual(calls.captures[0], [a, b]);
+  assert.equal(drag.isSelecting(), false);
+});
+
+test("Alt+Shift 悬停到兄弟元素内部的子节点时，自动回溯到共同父级并累积", () => {
+  const env = createEnv();
+  const parent = env.makeEl();
+  const cardA = env.makeEl({ getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 50 }) });
+  const cardB = env.makeEl({ getBoundingClientRect: () => ({ left: 100, top: 0, width: 100, height: 50 }) });
+  const cardC = env.makeEl({ getBoundingClientRect: () => ({ left: 200, top: 0, width: 100, height: 50 }) });
+  linkSiblings(parent, [cardA, cardB, cardC]);
+  const innerA = env.makeEl({ parentElement: cardA });
+  const innerB = env.makeEl({ parentElement: cardB });
+  env.setPoint(10, 10, { el: innerA });
+  env.setPoint(110, 10, { el: innerB });
+  const { calls } = setup(env);
+
+  env.mousemove(10, 10);
+  env.keydown("Alt");
+  env.keydown("Shift", { altKey: true });
+  env.mousemove(110, 10);
+  assert.equal(env.highlightDiv.style.left, "0px");
+  assert.equal(env.highlightDiv.style.width, "200px");
+  env.keyup("Alt", { shiftKey: true });
+  assert.deepEqual(calls.captures[0], [cardA, cardB]);
+});
+
+test("Alt+Shift 选中兄弟元素后，悬停其内部子节点不会重置选择", () => {
+  const env = createEnv();
+  const parent = env.makeEl();
+  const cardA = env.makeEl({ getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 50 }) });
+  const cardB = env.makeEl({ getBoundingClientRect: () => ({ left: 100, top: 0, width: 100, height: 50 }) });
+  linkSiblings(parent, [cardA, cardB]);
+  const innerA = env.makeEl({ parentElement: cardA });
+  const innerB = env.makeEl({ parentElement: cardB });
+  env.setPoint(10, 10, { el: innerA });
+  env.setPoint(110, 10, { el: innerB });
+  const { calls } = setup(env);
+
+  env.mousemove(10, 10);
+  env.keydown("Alt");
+  env.keydown("Shift", { altKey: true });
+  env.mousemove(110, 10);
+  env.mousemove(10, 10);
+  assert.equal(env.highlightDiv.style.width, "200px");
+  env.keyup("Alt", { shiftKey: true });
+  assert.deepEqual(calls.captures[0], [cardA, cardB]);
 });

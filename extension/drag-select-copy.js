@@ -134,8 +134,14 @@ const DragSelectCopy = (() => {
     }
 
     _onKeyDown(e) {
+      if (this.session) {
+        // 按下其他键（如与元素截图组合的 Alt）时取消当前待激活/划选状态
+        if (e.key !== this.key) this.cancel();
+        return;
+      }
       if (!this.enabled || !this.isActive()) return;
-      if (e.key !== this.key || e.repeat || this.session) return;
+      if (e.key !== this.key || e.repeat) return;
+      if (!utils.isOnlyModifier(e, this.key)) return;
       const active = document.activeElement;
       if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable)) {
         return;

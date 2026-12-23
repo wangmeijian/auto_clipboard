@@ -456,3 +456,27 @@ test("超长元素高分屏：Canvas 尺寸限制在最大边长内", async () =
   assert.ok(canvas.width <= 32767);
   assert.equal(page.state.draws.length, page.state.sends.length);
 });
+
+test("多个相邻兄弟元素：按外接矩形合并裁剪为一张截图", async () => {
+  const page = loadContentScript();
+  await page.settle();
+  const ac = page.context.__ac;
+  ac._enabled = true;
+  ac._showMessageWithText = (text, variant = "success") => page.state.messages.push({ text, variant });
+
+  const parent = page.makeElement(() => ({ left: 100, top: 80, width: 180, height: 80 }));
+  const a = page.makeElement(() => ({ left: 100, top: 80, width: 100, height: 50 }), parent);
+  const b = page.makeElement(() => ({ left: 200, top: 80, width: 80, height: 80 }), parent);
+  a.parentElement = parent;
+  b.parentElement = parent;
+  a.nextElementSibling = b;
+  b.previousElementSibling = a;
+
+  await ac._copyElementScreenshot([a, b]);
+
+  assert.equal(page.state.sends.length, 1);
+  assert.equal(page.state.draws.length, 1);
+  assert.deepEqual(page.state.draws[0].slice(1), [100, 80, 180, 80, 0, 0, 180, 80]);
+  assert.equal(page.state.clipboardWrites.length, 1);
+  assert.deepEqual(page.state.messages, [{ text: "copySuccess", variant: "success" }]);
+});

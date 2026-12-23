@@ -74,8 +74,11 @@ const ShortcutUtils = (() => {
     }
 
     show(element) {
+      this.showRect(element.getBoundingClientRect());
+    }
+
+    showRect(rect) {
       const div = this.ensure();
-      const rect = element.getBoundingClientRect();
       div.style.display = "block";
       div.style.left = `${rect.left}px`;
       div.style.top = `${rect.top}px`;
