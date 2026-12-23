@@ -346,14 +346,14 @@ BASE_CSS += EXTRA_CSS
 
 
 # ---------------------------------------------------------------------------
-# Slide 2 — Hold Shift to drag-select text & images
+# Slide 2 — Hold Ctrl to drag-select text & images
 # ---------------------------------------------------------------------------
 def slide2(lang):
     if lang == "zh":
         copy = copy_col(
             lang,
             "第 1 部分 · 复制文本",
-            '按住 Shift，<br><span class="accent">逐词划选。</span>',
+            '按住 Ctrl，<br><span class="accent">逐词划选。</span>',
             "悬停在文字或图片上，按住快捷键移动鼠标逐词划选，松开即复制，图片同样支持。快捷键与高亮色都能自定义。",
             ["文字与图片都能划选复制", "松开快捷键即自动复制", "快捷键与高亮颜色可自定义"],
         )
@@ -369,7 +369,7 @@ def slide2(lang):
         copy = copy_col(
             lang,
             "PART 1 · TEXT COPY",
-            'Hold Shift.<br><span class="accent">Swipe to copy.</span>',
+            'Hold Ctrl.<br><span class="accent">Swipe to copy.</span>',
             "Hover over text or an image, hold the shortcut key and swipe to select word by word. Release to copy — images included. Both the key and highlight color are yours to pick.",
             ["Drag-select text and images", "Release the key to copy", "Custom shortcut key and highlight color"],
         )
@@ -416,7 +416,7 @@ def slide2(lang):
     <div class="stage">
       {browser('fieldnotes.example.com/packing-light', page, 'left:10px;top:50px;width:692px')}
       <div class="key-row" style="right:40px;top:6px">
-        <span class="kbd pressed">Shift</span>
+        <span class="kbd pressed">Ctrl</span>
         <span class="key-label">{key_label}</span>
       </div>
       <div class="toast" style="right:26px;top:470px">{CHECK_SVG}<span>{toast}</span></div>
@@ -955,7 +955,7 @@ def promo_marquee(lang="en"):
         {history}
       </div>
       <div class="key-row" style="right:30px;top:4px">
-        <span class="kbd pressed" style="height:34px;font-size:13px">Shift</span>
+        <span class="kbd pressed" style="height:34px;font-size:13px">Ctrl</span>
         <span class="kbd" style="height:34px;font-size:13px">Alt</span>
       </div>
     </div>"""
@@ -972,7 +972,7 @@ def promo_marquee(lang="en"):
              ['Copy on select &amp; clean text', 'Bypass copy &amp; paste locks', 'Searchable clipboard history', 'Element screenshots &amp; stitching'])
     feats_html = "".join(f'<div class="mq-feat">{check_icon()}<span>{f}</span></div>' for f in feats)
     foot_badge = 'Chrome 与 Edge' if zh else 'Chrome &amp; Edge'
-    foot_text = '自 2022 年服务 5,000+ 用户 · 数据仅保存在本地' if zh else '5,000+ users since 2022 · Your data stays local'
+    foot_text = '自 2022 年服务 50,000+ 用户 · 数据仅保存在本地' if zh else '50,000+ users since 2022 · Your data stays local'
 
     return f"""<!doctype html><html lang="{'zh-CN' if zh else 'en'}"><head><meta charset="utf-8"><style>{BASE_CSS}{PROMO_CSS}</style></head><body>
     <div class="marquee">

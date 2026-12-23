@@ -17,9 +17,9 @@ class AutoClipboard {
     // 复制相关选项，随 storage 变化实时更新
     this._copyOptions = { cleanText: true, plainTextCopy: false, copyFormat: CopyFormatter.DEFAULT_FORMAT };
     // 划选复制选项，随 storage 变化实时更新
-    this._dragSelectConfig = { dragSelectCopy: false, dragSelectCopyKey: "Shift", color: DragSelectCopy.HIGHLIGHT_COLOR };
+    this._dragSelectConfig = { dragSelectCopy: true, dragSelectCopyKey: "Control", color: DragSelectCopy.HIGHLIGHT_COLOR };
     // 元素截图复制选项，随 storage 变化实时更新
-    this._elementScreenshotConfig = { elementScreenshot: false, elementScreenshotKey: "Alt", color: ElementScreenshot.HIGHLIGHT_COLOR };
+    this._elementScreenshotConfig = { elementScreenshot: true, elementScreenshotKey: "Alt", color: ElementScreenshot.HIGHLIGHT_COLOR };
     // 默认值
     this.websiteIndex = this.websites.length - 1;
     this._init();
@@ -127,7 +127,7 @@ class AutoClipboard {
    */
   _updateDragSelectConfig(config) {
     this._dragSelectConfig = {
-      dragSelectCopy: config.dragSelectCopy === true,
+      dragSelectCopy: config.dragSelectCopy !== false,
       dragSelectCopyKey: DragSelectCopy.normalizeKey(config.dragSelectCopyKey),
       color: DragSelectCopy.normalizeColor(config.selectionBgColor),
     };
@@ -146,7 +146,7 @@ class AutoClipboard {
   _updateElementScreenshotConfig(config) {
     if (typeof ElementScreenshot === "undefined") return;
     this._elementScreenshotConfig = {
-      elementScreenshot: config.elementScreenshot === true,
+      elementScreenshot: config.elementScreenshot !== false,
       elementScreenshotKey: ElementScreenshot.normalizeKey(config.elementScreenshotKey),
       color: ElementScreenshot.normalizeColor(config.selectionBgColor),
     };

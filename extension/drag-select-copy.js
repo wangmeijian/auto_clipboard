@@ -9,7 +9,7 @@ const DragSelectCopy = (() => {
   const { KEYS, HIGHLIGHT_COLOR } = utils;
 
   function normalizeKey(key) {
-    return utils.normalizeKey(key, "Shift");
+    return utils.normalizeKey(key, "Control");
   }
 
   const normalizeColor = utils.normalizeColor;
@@ -85,7 +85,7 @@ const DragSelectCopy = (() => {
       this.onCopyText = onCopyText;
       this.onCopyImage = onCopyImage;
       this.enabled = false;
-      this.key = "Shift";
+      this.key = "Control";
       this.color = HIGHLIGHT_COLOR;
       this.session = null;
       this.pointer = null;
