@@ -382,5 +382,17 @@
   },
   "close": {
     "message": "关闭"
+  },
+  "changelogTitle": {
+    "message": "更新内容"
+  },
+  "changelogSubtitle": {
+    "message": "插件已更新，以下是本次新增与改进的功能"
+  },
+  "changelogCurrent": {
+    "message": "当前版本"
+  },
+  "changelogConfirm": {
+    "message": "开始使用"
   }
 }

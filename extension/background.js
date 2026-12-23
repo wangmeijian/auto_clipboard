@@ -1,4 +1,4 @@
-importScripts("i18n.js", "history-store.js", "capture-rate-limit.js");
+importScripts("i18n.js", "history-store.js", "capture-rate-limit.js", "update-notice.js");
 
 const i18n = (key) => I18n.t(key);
 // content script 通过 background 获取语言包，监听需在顶层同步注册
@@ -18,6 +18,7 @@ const COLOR_ICON_PATH = ICON_SIZES.reduce((acc, size) => {
 }, {});
 
 const OFF_BADGE_COLOR = "#FF8A00";
+const NEW_BADGE_COLOR = "#16A34A";
 
 let disabledIconCache = null;
 
@@ -93,9 +94,25 @@ function callAction(method, details) {
   });
 }
 
-async function updateActionIcon(tabId, url, state) {
+async function setBadge(tabId, text, color) {
+  if (!text) {
+    await callAction("setBadgeText", { tabId, text: "" });
+    return;
+  }
+  await callAction("setBadgeBackgroundColor", { tabId, color });
+  // setBadgeTextColor 需 Chrome 110+，低版本跳过
+  if (chrome.action.setBadgeTextColor) {
+    await callAction("setBadgeTextColor", { tabId, color: "#FFFFFF" });
+  }
+  await callAction("setBadgeText", { tabId, text });
+}
+
+async function updateActionIcon(tabId, url, state, hasNew) {
   if (typeof tabId !== "number") return;
-  const syncState = state || (await getSyncState());
+  const [syncState, pending] = await Promise.all([
+    state || getSyncState(),
+    typeof hasNew === "boolean" ? hasNew : UpdateNotice.isPending(),
+  ]);
   const origin = safeOrigin(url);
   // 非 http(s) 页面（chrome://、about: 等）按全局开关判断即可
   const disabled = isOriginDisabledBy(syncState, origin);
@@ -103,15 +120,16 @@ async function updateActionIcon(tabId, url, state) {
     if (disabled) {
       const disabledIcon = await getDisabledIcon();
       await callAction("setIcon", { tabId, imageData: disabledIcon });
-      await callAction("setBadgeBackgroundColor", { tabId, color: OFF_BADGE_COLOR });
-      // setBadgeTextColor 需 Chrome 110+，低版本跳过
-      if (chrome.action.setBadgeTextColor) {
-        await callAction("setBadgeTextColor", { tabId, color: "#FFFFFF" });
-      }
-      await callAction("setBadgeText", { tabId, text: "off" });
     } else {
       await callAction("setIcon", { tabId, path: COLOR_ICON_PATH });
-      await callAction("setBadgeText", { tabId, text: "" });
+    }
+    // 更新提示优先于 off 角标，保证新版本提示一定能被看到
+    if (pending) {
+      await setBadge(tabId, "new", NEW_BADGE_COLOR);
+    } else if (disabled) {
+      await setBadge(tabId, "off", OFF_BADGE_COLOR);
+    } else {
+      await setBadge(tabId, "");
     }
   } catch (e) {
     // 灰度图标生成失败等，忽略
@@ -119,10 +137,13 @@ async function updateActionIcon(tabId, url, state) {
 }
 
 async function refreshAllTabIcons() {
-  const state = await getSyncState();
+  const [state, hasNew] = await Promise.all([
+    getSyncState(),
+    UpdateNotice.isPending(),
+  ]);
   const tabs = await chrome.tabs.query({});
   await Promise.all(
-    tabs.map((tab) => updateActionIcon(tab.id, tab.url, state))
+    tabs.map((tab) => updateActionIcon(tab.id, tab.url, state, hasNew))
   );
 }
 
@@ -291,6 +312,10 @@ async function ensureContextMenus() {
 
 // 监听插件开关 / 白名单 / 菜单开关 / 强力粘贴开关变化，实时同步 bypass.js、bypass-paste.js、菜单与图标
 chrome.storage.onChanged.addListener(async (changes, area) => {
+  if (area === "local") {
+    if (UpdateNotice.STORAGE_KEY in changes) await refreshAllTabIcons();
+    return;
+  }
   if (area !== "sync") return;
   if ("contextMenu" in changes) {
     await ensureContextMenus();
@@ -320,7 +345,10 @@ syncBypassPasteScript();
 refreshAllTabIcons();
 ensureContextMenus();
 
-chrome.runtime.onInstalled.addListener(async () => {
+chrome.runtime.onInstalled.addListener(async (details) => {
+  if (details && details.reason === "update") {
+    await UpdateNotice.markPending();
+  }
   await syncBypassScript();
   await syncBypassPasteScript();
   await ensureContextMenus();

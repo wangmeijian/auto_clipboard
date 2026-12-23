@@ -422,5 +422,17 @@
   },
   "close": {
     "message": "Close"
+  },
+  "changelogTitle": {
+    "message": "What's New"
+  },
+  "changelogSubtitle": {
+    "message": "Auto Clipboard has been updated with the following new features and improvements"
+  },
+  "changelogCurrent": {
+    "message": "Current version"
+  },
+  "changelogConfirm": {
+    "message": "Get Started"
   }
 }

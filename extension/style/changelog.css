@@ -1,0 +1,166 @@
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: #f5f6f8;
+  color: #333;
+}
+
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 24px 40px;
+  box-sizing: border-box;
+}
+
+.page__header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.page__logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.page__title {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 600;
+  color: #1f2328;
+}
+
+.page__subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.releases {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.release {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 22px 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.release--current {
+  border-color: #51b362;
+  box-shadow: 0 0 0 3px rgba(81, 179, 98, 0.12);
+}
+
+.release__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.release__version {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: #1f2328;
+}
+
+.release__badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #16a34a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 18px;
+}
+
+.release__list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #374151;
+}
+
+.release__list li::marker {
+  color: #51b362;
+}
+
+.page__footer {
+  margin-top: 28px;
+  display: flex;
+  justify-content: center;
+}
+
+.page__confirm {
+  min-width: 160px;
+  height: 40px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 10px;
+  background: #51b362;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.page__confirm:hover {
+  background: #449e55;
+}
+
+.page__confirm:active {
+  transform: scale(0.97);
+}
+
+.page__confirm:focus-visible {
+  outline: 2px solid #51b362;
+  outline-offset: 2px;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #14161a;
+    color: #d1d5db;
+  }
+  .page__title {
+    color: #f3f4f6;
+  }
+  .page__subtitle {
+    color: #9ca3af;
+  }
+  .release {
+    background: #1c1f24;
+    border-color: #2f343c;
+    box-shadow: none;
+  }
+  .release--current {
+    border-color: #51b362;
+    box-shadow: 0 0 0 3px rgba(81, 179, 98, 0.18);
+  }
+  .release__version {
+    color: #f3f4f6;
+  }
+  .release__list {
+    color: #c3c8d1;
+  }
+}

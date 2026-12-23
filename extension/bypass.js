@@ -42,20 +42,37 @@
   var _origAEL = EventTarget.prototype.addEventListener;
   // 原始 handler -> 包裹后的 handler，供 removeEventListener 找到真正注册过的函数
   var wrapped = new WeakMap();
-  // 文档被 Permissions Policy 明确禁止 unload 时，页面注册的 unload 监听本就不会触发，
-  // 直接跳过注册，避免浏览器把违规日志的堆栈记在本脚本头上。
-  // 仅当浏览器认识 unload 这个 feature 且当前文档不允许时才跳过，其余情况原样放行。
-  function isUnloadDisallowed() {
+  // 浏览器在 addEventListener 阶段会为这些事件检查 Permissions Policy，
+  // 文档明确禁止时本不会收到事件，但会打印违规日志且堆栈落在本脚本上
+  // （调用经由这里转给原生方法）。直接跳过注册，避免日志被算到插件头上。
+  // 仅当浏览器认识对应 feature 且当前文档不允许时才跳过，其余情况原样放行。
+  var POLICY_GATED_EVENTS = {
+    devicemotion: ['accelerometer', 'gyroscope'],
+    deviceorientation: ['accelerometer', 'gyroscope'],
+    deviceorientationabsolute: ['accelerometer', 'gyroscope', 'magnetometer'],
+  };
+
+  function isFeatureDisallowed(feature) {
     try {
       var pp = document.permissionsPolicy || document.featurePolicy;
-      return !!pp && pp.features().indexOf('unload') !== -1 && !pp.allowsFeature('unload');
+      return !!pp && pp.features().indexOf(feature) !== -1 && !pp.allowsFeature(feature);
     } catch (err) {
       return false;
     }
   }
 
+  function isEventPolicyBlocked(type) {
+    if (type === 'unload') return isFeatureDisallowed('unload');
+    if (!Object.prototype.hasOwnProperty.call(POLICY_GATED_EVENTS, type)) return false;
+    var features = POLICY_GATED_EVENTS[type];
+    for (var i = 0; i < features.length; i++) {
+      if (isFeatureDisallowed(features[i])) return true;
+    }
+    return false;
+  }
+
   EventTarget.prototype.addEventListener = function(type, fn, options) {
-    if (type === 'unload' && isUnloadDisallowed()) return;
+    if (isEventPolicyBlocked(type)) return;
     if (bypassEvents.indexOf(type) !== -1 && typeof fn === 'function') {
       var _fn = fn;
       fn = function(e) {

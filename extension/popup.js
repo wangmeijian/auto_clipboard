@@ -438,4 +438,7 @@ class Popup {
   }
 }
 
-new Popup();
+// 有新版本提示时，点击图标直接打开更新内容页，并清除 new 角标
+UpdateNotice.openOnPending("changelog.html").then((opened) => {
+  if (!opened) new Popup();
+});
