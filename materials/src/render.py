@@ -170,10 +170,10 @@ def check_icon():
     return f'<span class="fi">{CHECK_SVG}</span>'
 
 
-def topbar(lang, part_label, index):
+def topbar(lang, part_label, index, total=5):
     name = "自动剪切板" if lang == "zh" else "Auto Clipboard"
     dots = "".join(
-        f'<span class="d{" on" if i == index else ""}"></span>' for i in range(1, 6)
+        f'<span class="d{" on" if i == index else ""}"></span>' for i in range(1, total + 1)
     )
     return f"""
     <div class="topbar">
@@ -181,7 +181,7 @@ def topbar(lang, part_label, index):
       <div class="top-right">
         <span class="part-chip"><i></i>{part_label}</span>
         <span class="steps">{dots}</span>
-        <span class="counter">0{index} / 05</span>
+        <span class="counter">0{index} / 0{total}</span>
       </div>
     </div>"""
 
@@ -222,7 +222,7 @@ CURSOR_SVG = ('<svg class="cursor" viewBox="0 0 26 30" fill="none">'
 # ---------------------------------------------------------------------------
 # Slide 1 — Select to copy / bypass copy locks (text copy part, overview)
 # ---------------------------------------------------------------------------
-def slide1(lang):
+def slide1(lang, total=5):
     if lang == "zh":
         copy = copy_col(
             lang,
@@ -300,7 +300,7 @@ def slide1(lang):
     <style>{BASE_CSS}</style></head><body>
     <div class="slide">
       <div class="grid-bg"></div>
-      {topbar(lang, '复制文本' if lang == 'zh' else 'TEXT COPY', 1)}
+      {topbar(lang, '复制文本' if lang == 'zh' else 'TEXT COPY', 1, total)}
       {copy}
       {stage}
     </div>
@@ -348,7 +348,7 @@ BASE_CSS += EXTRA_CSS
 # ---------------------------------------------------------------------------
 # Slide 2 — Hold Ctrl to drag-select text & images
 # ---------------------------------------------------------------------------
-def slide2(lang):
+def slide2(lang, total=5):
     if lang == "zh":
         copy = copy_col(
             lang,
@@ -427,7 +427,7 @@ def slide2(lang):
     <style>{BASE_CSS}</style></head><body>
     <div class="slide">
       <div class="grid-bg"></div>
-      {topbar(lang, '复制文本' if lang == 'zh' else 'TEXT COPY', 2)}
+      {topbar(lang, '复制文本' if lang == 'zh' else 'TEXT COPY', 2, total)}
       {copy}
       {stage}
     </div>
@@ -498,7 +498,7 @@ def popup_panel(lang):
     </div>"""
 
 
-def slide3(lang):
+def slide3(lang, total=5):
     zh = lang == "zh"
     if zh:
         copy = copy_col(
@@ -547,7 +547,7 @@ def slide3(lang):
     <style>{BASE_CSS}</style></head><body>
     <div class="slide">
       <div class="grid-bg"></div>
-      {topbar(lang, '复制文本' if zh else 'TEXT COPY', 3)}
+      {topbar(lang, '复制文本' if zh else 'TEXT COPY', 3, total)}
       {copy}
       {stage}
     </div>
@@ -557,7 +557,7 @@ def slide3(lang):
 # ---------------------------------------------------------------------------
 # Slide 4 — Element screenshot
 # ---------------------------------------------------------------------------
-def slide4(lang):
+def slide4(lang, total=5):
     zh = lang == "zh"
     if zh:
         copy = copy_col(
@@ -679,7 +679,7 @@ def slide4(lang):
     <style>{BASE_CSS}</style></head><body>
     <div class="slide">
       <div class="grid-bg"></div>
-      {topbar(lang, '截图' if zh else 'SCREENSHOT', 4)}
+      {topbar(lang, '截图' if zh else 'SCREENSHOT', 4, total)}
       {copy}
       {stage}
     </div>
@@ -689,7 +689,7 @@ def slide4(lang):
 # ---------------------------------------------------------------------------
 # Slide 5 — Long element stitching & sibling multi-select
 # ---------------------------------------------------------------------------
-def slide5(lang):
+def slide5(lang, total=5):
     zh = lang == "zh"
     if zh:
         copy = copy_col(
@@ -806,7 +806,7 @@ def slide5(lang):
     <style>{BASE_CSS}</style></head><body>
     <div class="slide">
       <div class="grid-bg"></div>
-      {topbar(lang, '截图' if zh else 'SCREENSHOT', 5)}
+      {topbar(lang, '截图' if zh else 'SCREENSHOT', 5, total)}
       {copy}
       {stage}
     </div>
@@ -814,7 +814,99 @@ def slide5(lang):
 
 
 # ---------------------------------------------------------------------------
-# Promo tiles (English)
+# Slide 6 — Force paste on pages that block pasting
+# ---------------------------------------------------------------------------
+def slide6(lang, total=6):
+    zh = lang == "zh"
+    if zh:
+        copy = copy_col(
+            lang,
+            "第 1 部分 · 复制文本",
+            '禁止粘贴？<br><span class="accent">照样粘进去。</span>',
+            "有些网站会拦截粘贴。开启强力粘贴后，Ctrl+V 照常生效，剪切板内容顺利进入输入框。",
+            ["绕过网页的禁止粘贴限制", "支持 Ctrl+V 与右键粘贴", "可在设置中随时开关"],
+        )
+        site, nav = "晨间表单", ["概览", "消息", "设置"]
+        page_title, page_sub = "意见反馈", "告诉我们你的想法，我们会尽快回复"
+        field_label, placeholder = "留言内容", "写下你的反馈…"
+        pasted = "感谢这款插件，日常复制效率提升了不少！<br>希望后续支持更多自定义选项。<br><br>—— 小陈"
+        field_tag, toast, key_label, callout = "禁止粘贴的输入框", "粘贴成功", "强力粘贴", "已开启强力粘贴"
+    else:
+        copy = copy_col(
+            lang,
+            "PART 1 · TEXT COPY",
+            'Paste blocked?<br><span class="accent">Paste anyway.</span>',
+            "Some sites intercept paste. Switch on Force paste and Ctrl+V works as usual, dropping your clipboard straight into the field.",
+            ["Bypasses paste-blocking pages", "Works with Ctrl+V and paste menu", "Toggle it on or off in settings"],
+        )
+        site, nav = "Formly", ["Overview", "Inbox", "Settings"]
+        page_title, page_sub = "Send feedback", "Tell us what you think — we reply quickly"
+        field_label, placeholder = "Message", "Write your feedback…"
+        pasted = "Thanks for this extension — copying is so much faster now!<br>Looking forward to more customization options.<br><br>— Alex"
+        field_tag, toast, key_label, callout = "Paste-blocked field", "Pasted", "Force paste", "Force paste on"
+
+    nav_html = "".join(f"<span>{n}</span>" for n in nav)
+    page = f"""
+      <div style="padding:22px 28px 26px">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid #edf0ec">
+          <div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px">
+            <span style="width:21px;height:21px;border-radius:6px;background:#51b362;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:800">F</span>{site}
+          </div>
+          <div style="display:flex;gap:16px;font-size:11.5px;color:#8a978e">{nav_html}</div>
+        </div>
+        <div style="margin-top:18px;font-size:26px;font-weight:800;letter-spacing:-.02em">{page_title}</div>
+        <div style="margin-top:6px;font-size:12.5px;color:#8a978e">{page_sub}</div>
+        <div class="hl-box" style="margin-top:34px;border-radius:14px">
+          <span class="hl-tag" style="right:-6px;top:-30px">{field_tag}</span>
+          <div class="dash-card" style="padding:16px 16px 18px;border-radius:14px">
+            <div style="font-size:12px;font-weight:700;color:#46594c">{field_label}</div>
+            <div style="margin-top:8px;min-height:168px;border-radius:11px;border:1.5px solid #51b362;box-shadow:0 0 0 3px rgba(81,179,98,.12);background:#fbfefb;padding:12px 14px;font-size:13.5px;line-height:1.72;color:#24352b">
+              {pasted}<span class="caret" style="margin-left:2px"></span>
+            </div>
+            <div style="margin-top:14px;display:flex;align-items:center;justify-content:space-between">
+              <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;color:#2f8a41">
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.6" stroke="#2f8a41" stroke-width="1.4"/><path d="M4 6.6l1.8 1.8L9.2 4.8" stroke="#2f8a41" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                {'已绕过粘贴限制' if zh else 'Paste lock bypassed'}
+              </span>
+              <span style="height:30px;padding:0 14px;border-radius:9px;background:#51b362;color:#fff;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center">{'提交反馈' if zh else 'Send'}</span>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:22px;display:grid;gap:9px">
+          <div class="muted-line" style="width:88%"></div>
+          <div class="muted-line" style="width:70%"></div>
+        </div>
+      </div>"""
+
+    stage = f"""
+    <div class="stage">
+      {browser('formly.example.com/feedback', page, 'left:10px;top:52px;width:692px')}
+      <div class="callout" style="left:-4px;top:14px">
+        <svg viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="7" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 7V5.5a2.5 2.5 0 0 1 4.8-.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        {callout}
+      </div>
+      <div class="key-row" style="right:36px;top:6px">
+        <span class="kbd pressed">Ctrl</span>
+        <span class="kbd pressed">V</span>
+        <span class="key-label">{key_label}</span>
+      </div>
+      <div class="toast" style="right:14px;top:622px">{CHECK_SVG}<span>{toast}</span></div>
+      {CURSOR_SVG.replace('class="cursor"', 'class="cursor" style="position:absolute;left:590px;top:394px"')}
+    </div>"""
+
+    return f"""<!doctype html><html lang="{'zh-CN' if zh else 'en'}"><head><meta charset="utf-8">
+    <style>{BASE_CSS}</style></head><body>
+    <div class="slide">
+      <div class="grid-bg"></div>
+      {topbar(lang, '复制文本' if zh else 'TEXT COPY', 6, total)}
+      {copy}
+      {stage}
+    </div>
+    </body></html>"""
+
+
+# ---------------------------------------------------------------------------
+# Promo tiles
 # ---------------------------------------------------------------------------
 PROMO_CSS = """
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -870,22 +962,35 @@ body { -webkit-font-smoothing: antialiased; }
 """.replace("FONT", FONT_STACK).replace("MONO", MONO_STACK)
 
 
-def promo_small():
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><style>{PROMO_CSS}</style></head><body>
+def promo_small(lang="en"):
+    zh = lang == "zh"
+    if zh:
+        brand, toast = "自动剪切板", "已复制"
+        title = '选中文字，<br><span>即刻复制。</span>'
+        lead = "选中即复制、破解复制限制、可搜索的剪切板历史与元素截图。"
+        chips = ["选中即复制", "破解复制限制", "元素截图"]
+        title_cls = ' class="zh"'
+    else:
+        brand, toast = "Auto Clipboard", "Copied"
+        title = "Select it.<br><span>It's copied.</span>"
+        lead = "Copy on select, copy locks gone, searchable history and element screenshots."
+        chips = ["Auto copy", "Bypass copy locks", "Element screenshot"]
+        title_cls = ""
+    chips_html = "".join(f'<span class="ps-chip">{c}</span>' for c in chips)
+    return f"""<!doctype html><html lang="{'zh-CN' if zh else 'en'}"><head><meta charset="utf-8"><style>{PROMO_CSS}
+    .small h1.zh {{ font-size: 34px; letter-spacing: -.02em; line-height: 1.16; }}
+    .small h1.zh span {{ color: #d9f5df; }}
+    </style></head><body>
     <div class="small">
       <div class="orb" style="width:230px;height:230px;right:-70px;top:-80px"></div>
       <div class="orb" style="width:170px;height:170px;left:-60px;bottom:-80px"></div>
       <div class="dots"></div>
-      <div class="ps-toast">{CHECK_SVG}<span>Copied</span></div>
+      <div class="ps-toast">{CHECK_SVG}<span>{toast}</span></div>
       <div class="small-in">
-        <div class="ps-brand">{icon_img(34, 9)}<span>Auto Clipboard</span></div>
-        <h1>Select it.<br><span>It's copied.</span></h1>
-        <p>Copy on select, copy locks gone, searchable history and element screenshots.</p>
-        <div class="ps-chips">
-          <span class="ps-chip">Auto copy</span>
-          <span class="ps-chip">Bypass copy locks</span>
-          <span class="ps-chip">Element screenshot</span>
-        </div>
+        <div class="ps-brand">{icon_img(34, 9)}<span>{brand}</span></div>
+        <h1{title_cls}>{title}</h1>
+        <p>{lead}</p>
+        <div class="ps-chips">{chips_html}</div>
       </div>
     </div>
     </body></html>"""
@@ -995,24 +1100,34 @@ def promo_marquee(lang="en"):
     </body></html>"""
 
 
-SLIDES = {
-    ("01", "zh"): ("01-select-to-copy.png", slide1),
-    ("01", "en"): ("01-select-to-copy.png", slide1),
-    ("02", "zh"): ("02-drag-select-copy.png", slide2),
-    ("02", "en"): ("02-drag-select-copy.png", slide2),
-    ("03", "zh"): ("03-clipboard-history.png", slide3),
-    ("03", "en"): ("03-clipboard-history.png", slide3),
-    ("04", "zh"): ("04-element-screenshot.png", slide4),
-    ("04", "en"): ("04-element-screenshot.png", slide4),
-    ("05", "zh"): ("05-stitch-screenshot.png", slide5),
-    ("05", "en"): ("05-stitch-screenshot.png", slide5),
-}
-
-PROMOS = [
-    ("small-promo-440x280-en.jpg", promo_small, 440, 280),
-    ("marquee-promo-1400x560-en.jpg", promo_marquee, 1400, 560),
-    ("marquee-promo-1400x560-zh.jpg", lambda: promo_marquee("zh"), 1400, 560),
+SLIDES = [
+    ("01", "01-select-to-copy.png", slide1),
+    ("02", "02-drag-select-copy.png", slide2),
+    ("03", "03-clipboard-history.png", slide3),
+    ("04", "04-element-screenshot.png", slide4),
+    ("05", "05-stitch-screenshot.png", slide5),
+    ("06", "06-force-paste.png", slide6),
 ]
+
+TARGETS = {
+    "Chrome": {
+        "slide_count": 5,
+        "promos": [
+            ("small-promo-440x280-en.jpg", lambda: promo_small("en"), 440, 280, "jpeg"),
+            ("marquee-promo-1400x560-en.jpg", lambda: promo_marquee("en"), 1400, 560, "jpeg"),
+            ("marquee-promo-1400x560-zh.jpg", lambda: promo_marquee("zh"), 1400, 560, "jpeg"),
+        ],
+    },
+    "Edge": {
+        "slide_count": 6,
+        "promos": [
+            ("small-promo-440x280-en.png", lambda: promo_small("en"), 440, 280, "png"),
+            ("small-promo-440x280-zh.png", lambda: promo_small("zh"), 440, 280, "png"),
+            ("marquee-promo-1400x560-en.png", lambda: promo_marquee("en"), 1400, 560, "png"),
+            ("marquee-promo-1400x560-zh.png", lambda: promo_marquee("zh"), 1400, 560, "png"),
+        ],
+    },
+}
 
 
 def render_html(browser_ctx, html, out_path, width, height, fmt="png", quality=93):
@@ -1030,28 +1145,42 @@ def render_html(browser_ctx, html, out_path, width, height, fmt="png", quality=9
     print(f"  wrote {out_path.relative_to(ROOT)} ({width}x{height})")
 
 
-def main():
-    only = sys.argv[1] if len(sys.argv) > 1 else ""
-    with sync_playwright() as p:
-        browser = p.chromium.launch()
-        for (idx, lang), (filename, fn) in SLIDES.items():
+def render_target(browser, target_name, only=""):
+    target = TARGETS[target_name]
+    base = MATERIALS / target_name
+    slide_count = target["slide_count"]
+    for idx, filename, fn in SLIDES:
+        if int(idx) > slide_count:
+            continue
+        for lang in ("zh", "en"):
             key = f"{idx}-{lang}"
             if only and only not in key:
                 continue
-            out = MATERIALS / "screenshots" / ("zh" if lang == "zh" else "en") / filename
+            out = base / "screenshots" / lang / filename
             ctx = browser.new_context(viewport={"width": 1280, "height": 800},
                                       device_scale_factor=1,
                                       locale="zh-CN" if lang == "zh" else "en-US")
-            render_html(ctx, fn(lang), out, 1280, 800)
+            render_html(ctx, fn(lang, slide_count), out, 1280, 800)
             ctx.close()
-        for filename, fn, width, height in PROMOS:
-            if only and only not in "promo" and only not in filename:
+    for filename, fn, width, height, fmt in target["promos"]:
+        if only and only not in "promo" and only not in filename:
+            continue
+        out = base / "promo" / filename
+        ctx = browser.new_context(viewport={"width": width, "height": height},
+                                  device_scale_factor=1, locale="en-US")
+        render_html(ctx, fn(), out, width, height, fmt=fmt)
+        ctx.close()
+
+
+def main():
+    only = sys.argv[1] if len(sys.argv) > 1 else ""
+    target_only = sys.argv[2] if len(sys.argv) > 2 else ""
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for target_name in TARGETS:
+            if target_only and target_only != target_name:
                 continue
-            out = MATERIALS / "promo" / filename
-            ctx = browser.new_context(viewport={"width": width, "height": height},
-                                      device_scale_factor=1, locale="en-US")
-            render_html(ctx, fn(), out, width, height, fmt="jpeg")
-            ctx.close()
+            render_target(browser, target_name, only)
         browser.close()
 
 
