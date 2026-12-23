@@ -5,6 +5,7 @@ Outputs:
   materials/screenshots/{zh,en}/01..05-*.png  (1280x800 PNG)
   materials/promo/small-promo-440x280-en.jpg  (440x280 JPEG)
   materials/promo/marquee-promo-1400x560-en.jpg (1400x560 JPEG)
+  materials/promo/marquee-promo-1400x560-zh.jpg (1400x560 JPEG)
 """
 import base64
 import os
@@ -855,7 +856,9 @@ body { -webkit-font-smoothing: antialiased; }
 .mq-brand { display: flex; align-items: center; gap: 11px; font-size: 21px; font-weight: 760; }
 .mq-brand img { width: 42px; height: 42px; border-radius: 11px; box-shadow: 0 8px 20px -8px rgba(20,70,35,.35), 0 0 0 1px rgba(20,33,26,.06); }
 .mq-eyebrow { margin-top: 22px; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 13px; border-radius: 999px; background: #eaf6ec; color: #2f8a41; font-family: MONO; font-size: 11.5px; font-weight: 700; letter-spacing: .09em; }
+.mq-eyebrow.zh { font-family: FONT; font-size: 13px; letter-spacing: .06em; }
 .marquee h1 { margin-top: 14px; font-size: 74px; line-height: .98; letter-spacing: -.045em; font-weight: 840; }
+.marquee h1.zh { font-size: 68px; line-height: 1.12; letter-spacing: -.02em; }
 .marquee h1 span { display: block; background: linear-gradient(100deg,#2f8a41 0%,#51b362 82%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .marquee .mq-lead { margin-top: 16px; font-size: 17px; line-height: 1.58; color: #5d6b63; max-width: 510px; }
 .mq-feats { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 9px 18px; max-width: 530px; }
@@ -888,18 +891,20 @@ def promo_small():
     </body></html>"""
 
 
-def promo_marquee():
-    page = """
+def promo_marquee(lang="en"):
+    zh = lang == "zh"
+
+    page = f"""
       <div style="padding:20px 26px 24px">
         <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid #edf0ec">
           <div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px">
-            <span style="width:21px;height:21px;border-radius:6px;background:#51b362;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:800">F</span>Field Notes
+            <span style="width:21px;height:21px;border-radius:6px;background:#51b362;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:800">F</span>{'拾光笔记' if zh else 'Field Notes'}
           </div>
-          <div style="display:flex;gap:16px;font-size:11.5px;color:#8a978e"><span>Essays</span><span>Travel</span><span>About</span></div>
+          <div style="display:flex;gap:16px;font-size:11.5px;color:#8a978e">{'<span>文章</span><span>旅行</span><span>关于</span>' if zh else '<span>Essays</span><span>Travel</span><span>About</span>'}</div>
         </div>
-        <div style="margin-top:16px;font-size:25px;font-weight:800;letter-spacing:-.02em">A slower morning in the city</div>
+        <div style="margin-top:16px;font-size:25px;font-weight:800;letter-spacing:-.02em">{'城市里慢下来的清晨' if zh else 'A slower morning in the city'}</div>
         <div style="margin-top:14px;font-size:16px;line-height:1.8;color:#2c372f">
-          <span class="sel">The best mornings start without a plan — a warm cup, a quiet street, and a few pages.</span>
+          <span class="sel">{'最好的清晨从不需要计划 —— 一杯热茶、一条安静的小街，还有几页书。' if zh else 'The best mornings start without a plan — a warm cup, a quiet street, and a few pages.'}</span>
         </div>
         <div style="margin-top:62px;display:flex;gap:12px">
           <div style="flex:1;height:112px;border-radius:12px;background:linear-gradient(120deg,#dcefdc,#bfe2c4 45%,#f0e6cf);position:relative;overflow:hidden">
@@ -915,26 +920,26 @@ def promo_marquee():
         </div>
       </div>"""
 
-    history = """
+    history = f"""
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-        <span style="font-size:12px;font-weight:800;color:#24352b">Clipboard</span>
+        <span style="font-size:12px;font-weight:800;color:#24352b">{'剪切板' if zh else 'Clipboard'}</span>
         <span class="qkeys"><span class="qk">Alt</span><span class="qk">Shift</span><span class="qk">V</span></span>
       </div>
-      <div style="height:26px;border-radius:8px;border:1px solid #e6ebe6;display:flex;align-items:center;padding:0 8px;font-size:10px;color:#9aa69e">Search clipboard history</div>
+      <div style="height:26px;border-radius:8px;border:1px solid #e6ebe6;display:flex;align-items:center;padding:0 8px;font-size:10px;color:#9aa69e">{'搜索剪切板历史' if zh else 'Search clipboard history'}</div>
       <div style="display:flex;gap:4px;margin-top:6px">
-        <span style="height:20px;padding:0 7px;border-radius:999px;background:#51b362;color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center">All</span>
-        <span style="height:20px;padding:0 7px;border-radius:999px;border:1px solid #e6ebe6;color:#6d7a71;font-size:9px;font-weight:600;display:flex;align-items:center">Link</span>
-        <span style="height:20px;padding:0 7px;border-radius:999px;border:1px solid #e6ebe6;color:#6d7a71;font-size:9px;font-weight:600;display:flex;align-items:center">Email</span>
+        <span style="height:20px;padding:0 7px;border-radius:999px;background:#51b362;color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center">{'全部' if zh else 'All'}</span>
+        <span style="height:20px;padding:0 7px;border-radius:999px;border:1px solid #e6ebe6;color:#6d7a71;font-size:9px;font-weight:600;display:flex;align-items:center">{'链接' if zh else 'Link'}</span>
+        <span style="height:20px;padding:0 7px;border-radius:999px;border:1px solid #e6ebe6;color:#6d7a71;font-size:9px;font-weight:600;display:flex;align-items:center">{'邮箱' if zh else 'Email'}</span>
         <span style="height:20px;padding:0 7px;border-radius:999px;border:1px solid #e6ebe6;color:#6d7a71;font-size:9px;font-weight:600;display:flex;align-items:center">JSON</span>
       </div>
       <div style="display:grid;gap:4px;margin-top:6px;min-width:0">
         <div style="border-radius:8px;border:1px solid #d9ecdd;background:#f5faf6;padding:6px 8px;border-left:3px solid #51b362;min-width:0;overflow:hidden">
           <div style="font-size:9.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">https://github.com/wangmeijian/auto_clipboard</div>
-          <div style="margin-top:2px;font-size:8px;color:#93a097;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="background:#e7f4e9;color:#2f8a41;padding:1px 4px;border-radius:4px;font-weight:700">Link</span> · github.com</div>
+          <div style="margin-top:2px;font-size:8px;color:#93a097;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="background:#e7f4e9;color:#2f8a41;padding:1px 4px;border-radius:4px;font-weight:700">{'链接' if zh else 'Link'}</span> · github.com</div>
         </div>
         <div style="border-radius:8px;border:1px solid #edf0ed;padding:6px 8px;border-left:3px solid #8b5cf6;min-width:0;overflow:hidden">
           <div style="font-size:9.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">hello@example.com</div>
-          <div style="margin-top:2px;font-size:8px;color:#93a097;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="background:#f0eaff;color:#6d3fd4;padding:1px 4px;border-radius:4px;font-weight:700">Email</span> · mail.google.com</div>
+          <div style="margin-top:2px;font-size:8px;color:#93a097;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="background:#f0eaff;color:#6d3fd4;padding:1px 4px;border-radius:4px;font-weight:700">{'邮箱' if zh else 'Email'}</span> · mail.google.com</div>
         </div>
       </div>"""
 
@@ -943,9 +948,9 @@ def promo_marquee():
       {browser('fieldnotes.example.com/morning', page, 'left:70px;top:38px;width:590px')}
       <div class="callout" style="left:44px;top:4px;height:32px;font-size:12px">
         <svg viewBox="0 0 16 16" fill="none" style="width:14px;height:14px"><rect x="3" y="7" width="10" height="7" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 7V5.5a2.5 2.5 0 0 1 4.8-.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        Copy lock removed
+        {'已解除复制限制' if zh else 'Copy lock removed'}
       </div>
-      <div class="toast" style="right:26px;top:270px;height:34px;font-size:13px">{CHECK_SVG}<span>Copied</span></div>
+      <div class="toast" style="right:26px;top:270px;height:34px;font-size:13px">{CHECK_SVG}<span>{'已复制' if zh else 'Copied'}</span></div>
       <div class="quick-card" style="left:-4px;top:256px;width:320px;padding:12px 14px;border-radius:16px;overflow:hidden">
         {history}
       </div>
@@ -955,23 +960,34 @@ def promo_marquee():
       </div>
     </div>"""
 
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><style>{BASE_CSS}{PROMO_CSS}</style></head><body>
+    eyebrow_cls = "mq-eyebrow zh" if zh else "mq-eyebrow"
+    title_cls = "zh" if zh else ""
+    eyebrow = '免费 · 开源 · 支持 CHROME 和 EDGE' if zh else 'FREE · OPEN SOURCE · CHROME &amp; EDGE'
+    title = '选中文字，<span>即刻复制。</span>' if zh else "Select it.<span>It's copied.</span>"
+    lead = ('自动复制、破解复制限制、可搜索的剪切板历史与一键元素截图 —— 轻量插件，一次拥有。'
+            if zh else
+            'Auto copy, copy restrictions gone, searchable clipboard history and one-key element screenshots — in one lightweight extension.')
+    feats = (['选中即复制并清理文本', '破解复制与粘贴限制', '可搜索的剪切板历史', '元素截图与长图拼接']
+             if zh else
+             ['Copy on select &amp; clean text', 'Bypass copy &amp; paste locks', 'Searchable clipboard history', 'Element screenshots &amp; stitching'])
+    feats_html = "".join(f'<div class="mq-feat">{check_icon()}<span>{f}</span></div>' for f in feats)
+    foot_badge = 'Chrome 与 Edge' if zh else 'Chrome &amp; Edge'
+    foot_text = '自 2022 年服务 5,000+ 用户 · 数据仅保存在本地' if zh else '5,000+ users since 2022 · Your data stays local'
+
+    return f"""<!doctype html><html lang="{'zh-CN' if zh else 'en'}"><head><meta charset="utf-8"><style>{BASE_CSS}{PROMO_CSS}</style></head><body>
     <div class="marquee">
       <div class="dots"></div>
       <div class="mq-left">
-        <div class="mq-brand">{icon_img(42, 11)}<span>Auto Clipboard</span></div>
-        <span class="mq-eyebrow">FREE · OPEN SOURCE · CHROME &amp; EDGE</span>
-        <h1>Select it.<span>It's copied.</span></h1>
-        <p class="mq-lead">Auto copy, copy restrictions gone, searchable clipboard history and one-key element screenshots — in one lightweight extension.</p>
+        <div class="mq-brand">{icon_img(42, 11)}<span>{'自动剪切板' if zh else 'Auto Clipboard'}</span></div>
+        <span class="{eyebrow_cls}">{eyebrow}</span>
+        <h1 class="{title_cls}">{title}</h1>
+        <p class="mq-lead">{lead}</p>
         <div class="mq-feats">
-          <div class="mq-feat">{check_icon()}<span>Copy on select &amp; clean text</span></div>
-          <div class="mq-feat">{check_icon()}<span>Bypass copy &amp; paste locks</span></div>
-          <div class="mq-feat">{check_icon()}<span>Searchable clipboard history</span></div>
-          <div class="mq-feat">{check_icon()}<span>Element screenshots &amp; stitching</span></div>
+          {feats_html}
         </div>
         <div class="mq-foot">
-          <span class="mq-badge">Chrome &amp; Edge</span>
-          <span>5,000+ users since 2022 · Your data stays local</span>
+          <span class="mq-badge">{foot_badge}</span>
+          <span>{foot_text}</span>
         </div>
       </div>
       {stage}
@@ -995,6 +1011,7 @@ SLIDES = {
 PROMOS = [
     ("small-promo-440x280-en.jpg", promo_small, 440, 280),
     ("marquee-promo-1400x560-en.jpg", promo_marquee, 1400, 560),
+    ("marquee-promo-1400x560-zh.jpg", lambda: promo_marquee("zh"), 1400, 560),
 ]
 
 

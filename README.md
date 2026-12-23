@@ -9,7 +9,7 @@ English | [简体中文](README.zh-CN.md)
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/users/inhnhgihdkbalmmojcbpalkkmhkmcdjm?label=Chrome%20users)](https://chrome.google.com/webstore/detail/auto-clipboard/inhnhgihdkbalmmojcbpalkkmhkmcdjm)
 [![Edge Add-ons](https://img.shields.io/badge/Edge-Install-blue)](https://microsoftedge.microsoft.com/addons/detail/%E8%87%AA%E5%8A%A8%E5%89%AA%E5%88%87%E6%9D%BF/oecjpmpbghigjifackhbapkamgaemnkj)
 
-<img src="https://user-images.githubusercontent.com/9384140/189513314-5258a8d9-28a8-49b3-b4f5-9d43bc85fe7f.png" width="400" />
+<img src="materials/promo/marquee-promo-1400x560-en.jpg" alt="Auto Clipboard" width="700" />
 
 ## Installation
 
