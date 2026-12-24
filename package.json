@@ -5,7 +5,8 @@
   "main": "content-script.js",
   "scripts": {
     "lint": "eslint . --ext .js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "test:staged": "node scripts/test-if-code-changed.js"
   },
   "repository": {
     "type": "git",
@@ -28,7 +29,7 @@
   },
   "pre-commit": [
     "lint",
-    "test"
+    "test:staged"
   ],
   "allowScripts": {
     "esbuild@0.14.54": true

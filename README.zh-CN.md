@@ -9,7 +9,7 @@
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/users/inhnhgihdkbalmmojcbpalkkmhkmcdjm?label=Chrome%20用户数)](https://chrome.google.com/webstore/detail/auto-clipboard/inhnhgihdkbalmmojcbpalkkmhkmcdjm)
 [![Edge Add-ons](https://img.shields.io/badge/Edge-立即安装-blue)](https://microsoftedge.microsoft.com/addons/detail/%E8%87%AA%E5%8A%A8%E5%89%AA%E5%88%87%E6%9D%BF/oecjpmpbghigjifackhbapkamgaemnkj)
 
-<img src="materials/promo/marquee-promo-1400x560-zh.jpg" alt="自动剪切板" width="700" />
+<img src="materials/Chrome/promo/marquee-promo-1400x560-zh.jpg" alt="自动剪切板" width="700" />
 
 ## 安装
 

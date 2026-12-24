@@ -42,7 +42,7 @@ module.exports = {
       env: { serviceworker: true },
     },
     {
-      files: ["tests/**/*.js"],
+      files: ["tests/**/*.js", "scripts/**/*.js"],
       env: { node: true },
     },
   ],
