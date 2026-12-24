@@ -16,8 +16,7 @@
       <span>Auto Clipboard</span>
     </a>
     <nav aria-label="Main navigation">
-      <a href="#features" data-i18n="nav.features">Features</a>
-      <a href="#screenshot" data-i18n="nav.screenshot">Screenshot</a>
+      <a href="#tour" data-i18n="nav.demo">Demo</a>
       <a href="#privacy" data-i18n="nav.privacy">Privacy</a>
       <a href="https://github.com/wangmeijian/auto_clipboard" rel="noopener" target="_blank">GitHub</a>
     </nav>
@@ -53,78 +52,146 @@
       </div>
     </section>
 
-    <section id="features" class="features" aria-labelledby="features-title">
-      <h2 id="features-title" data-i18n="features.title">Everything copy &amp; paste should have been.</h2>
-
-      <div class="feature-group" id="text-copy">
-        <div class="group-head">
-          <span class="num">01</span>
-          <h3 data-i18n="group.textTitle">Text copy</h3>
-          <p data-i18n="group.textDesc">Everything happens around selecting and copying text, without fighting the page.</p>
-        </div>
-        <div class="grid">
-          <article class="card big">
-            <span class="num">01</span>
-            <h3 data-i18n="f1.t">Copy restrictions, gone</h3>
-            <p data-i18n="f1.d">Unlocks text selection and copying on sites that disable it. An optional power-paste mode handles inputs that block pasting.</p>
-          </article>
-          <article class="card">
-            <span class="num">02</span>
-            <h3 data-i18n="f2.t">Select to copy</h3>
-            <p data-i18n="f2.d">Copy on select, with copyright tails stripped. Configure per site, via the right-click menu, or the master switch.</p>
-          </article>
-          <article class="card">
-            <span class="num">03</span>
-            <h3 data-i18n="f7.t">Hold Ctrl to drag-select</h3>
-            <p data-i18n="f7.d">Hover over text or an image, hold Ctrl (or your chosen key) and swipe to select word by word. Release to copy — images included. The key and highlight color are configurable.</p>
-          </article>
-          <article class="card accent-card">
-            <span class="num">04</span>
-            <h3 data-i18n="f4.t">Quick panel</h3>
-            <p data-i18n="f4.d">Press Alt+Shift+V anywhere and fill an input with one click.</p>
-          </article>
-          <article class="card">
-            <span class="num">05</span>
-            <h3 data-i18n="f3.t">Searchable history</h3>
-            <p data-i18n="f3.d">Search, pin and filter by type. Links and JSON are detected, and each entry can jump back to its source page.</p>
-          </article>
-          <article class="card">
-            <span class="num">06</span>
-            <h3 data-i18n="f6.t">History control</h3>
-            <p data-i18n="f6.d">Set retention count and expiry, import or export, and bulk-clear in one click.</p>
-          </article>
-          <article class="card">
-            <span class="num">07</span>
-            <h3 data-i18n="f5.t">Reveal passwords</h3>
-            <p data-i18n="f5.d">See and copy what's inside a password field.</p>
-          </article>
-          <article class="card">
-            <span class="num">08</span>
-            <h3 data-i18n="f9.t">Make it yours</h3>
-            <p data-i18n="f9.d">Draggable toast, custom colors, system theme and Chinese / English interface, with per-site rules.</p>
-          </article>
-        </div>
+    <section id="tour" class="tour" aria-labelledby="tour-title">
+      <div class="section-head">
+        <p class="eyebrow" data-i18n="tour.eyebrow">See it in action</p>
+        <h2 id="tour-title" data-i18n="tour.title">Seven screens, one calmer way to copy &amp; paste.</h2>
+        <p class="section-lead" data-i18n="tour.lead">Every panel below comes straight from the extension — the copy beside it is live text.</p>
       </div>
 
-      <div class="feature-group" id="screenshot">
-        <div class="group-head">
-          <span class="num">02</span>
-          <h3 data-i18n="group.shotTitle">Screenshot</h3>
-          <p data-i18n="group.shotDesc">Grab a single element on the page and send it straight to your clipboard.</p>
-        </div>
-        <div class="grid grid--shot">
-          <article class="card big">
-            <span class="num">01</span>
-            <h3 data-i18n="f8.t">Element screenshot</h3>
-            <p data-i18n="f8.d">Hold a shortcut key over any element to highlight it. Release to capture and copy it to the clipboard, with auto-scrolling for tall or wide elements.</p>
-          </article>
-          <article class="card">
-            <span class="num">02</span>
-            <h3 data-i18n="shot.stitchTitle">Long elements, stitched</h3>
-            <p data-i18n="shot.stitchDesc">Tall or wide elements are captured across scrolls and stitched together. Screenshots go straight to the clipboard and stay out of history.</p>
-          </article>
-        </div>
-      </div>
+      <ol class="tour-list">
+        <li class="tour-item">
+          <figure class="tour-shot">
+            <img class="lang-en" src="assets/shots/en/01-select-to-copy.png" width="1560" height="1360" loading="lazy" decoding="async" alt="Selecting text on a page copies it instantly">
+              <img class="lang-zh" src="assets/shots/zh/01-select-to-copy.png" width="1560" height="1360" loading="lazy" decoding="async" alt="选中网页文字即自动复制">
+          </figure>
+          <div class="tour-copy">
+            <span class="tour-num">01</span>
+            <p class="tour-kicker" data-i18n="tour.1.kicker">Text copy</p>
+            <h3 data-i18n="tour.1.title">Select it. It's copied.</h3>
+            <p data-i18n="tour.1.desc">Highlight any text and it lands in your clipboard instantly — even on sites that block selection and copying.</p>
+            <ul class="tour-points">
+              <li data-i18n="tour.1.p1">Copy on select</li>
+              <li data-i18n="tour.1.p2">Bypasses copy &amp; selection locks</li>
+              <li data-i18n="tour.1.p3">Strips copyright tails and extra line breaks</li>
+            </ul>
+          </div>
+        </li>
+
+
+        <li class="tour-item">
+          <figure class="tour-shot">
+            <img class="lang-en" src="assets/shots/en/02-drag-select-copy.png" width="1560" height="1360" loading="lazy" decoding="async" alt="Holding Ctrl and swiping to select text and images">
+              <img class="lang-zh" src="assets/shots/zh/02-drag-select-copy.png" width="1560" height="1360" loading="lazy" decoding="async" alt="按住 Ctrl 移动鼠标逐词划选">
+          </figure>
+          <div class="tour-copy">
+            <span class="tour-num">02</span>
+            <p class="tour-kicker" data-i18n="tour.2.kicker">Drag-select</p>
+            <h3 data-i18n="tour.2.title">Hold Ctrl. Swipe to copy.</h3>
+            <p data-i18n="tour.2.desc">Hover over text or an image, hold Ctrl and sweep across it word by word. Release and it's copied.</p>
+            <ul class="tour-points">
+              <li data-i18n="tour.2.p1">Works on text and images</li>
+              <li data-i18n="tour.2.p2">Custom shortcut key &amp; highlight color</li>
+              <li data-i18n="tour.2.p3">Copied images skip history</li>
+            </ul>
+          </div>
+        </li>
+
+
+        <li class="tour-item">
+          <figure class="tour-shot">
+            <img class="lang-en" src="assets/shots/en/03-clipboard-history.png" width="1560" height="1360" loading="lazy" decoding="async" alt="Searchable clipboard history and quick panel">
+              <img class="lang-zh" src="assets/shots/zh/03-clipboard-history.png" width="1560" height="1360" loading="lazy" decoding="async" alt="可搜索的剪切板历史与快捷面板">
+          </figure>
+          <div class="tour-copy">
+            <span class="tour-num">03</span>
+            <p class="tour-kicker" data-i18n="tour.3.kicker">History &amp; quick panel</p>
+            <h3 data-i18n="tour.3.title">Copied it? Find it again.</h3>
+            <p data-i18n="tour.3.desc">Search, pin and filter everything you copy. Press Alt+Shift+V to fill any field in one click.</p>
+            <ul class="tour-points">
+              <li data-i18n="tour.3.p1">Search, pin &amp; filter by type</li>
+              <li data-i18n="tour.3.p2">Detects links, emails, colors and JSON</li>
+              <li data-i18n="tour.3.p3">Quick panel with Alt+Shift+V</li>
+            </ul>
+          </div>
+        </li>
+
+
+        <li class="tour-item">
+          <figure class="tour-shot">
+            <img class="lang-en" src="assets/shots/en/04-element-screenshot.png" width="1560" height="1360" loading="lazy" decoding="async" alt="Holding Alt to highlight and capture one page element">
+              <img class="lang-zh" src="assets/shots/zh/04-element-screenshot.png" width="1560" height="1360" loading="lazy" decoding="async" alt="按住 Alt 高亮并截取页面元素">
+          </figure>
+          <div class="tour-copy">
+            <span class="tour-num">04</span>
+            <p class="tour-kicker" data-i18n="tour.4.kicker">Element screenshot</p>
+            <h3 data-i18n="tour.4.title">Hold Alt. Snap any element.</h3>
+            <p data-i18n="tour.4.desc">Hover any element to highlight its exact bounds. Release to capture and copy it straight to the clipboard.</p>
+            <ul class="tour-points">
+              <li data-i18n="tour.4.p1">Precise element highlight</li>
+              <li data-i18n="tour.4.p2">Release to capture &amp; copy</li>
+              <li data-i18n="tour.4.p3">Screenshots stay out of history</li>
+            </ul>
+          </div>
+        </li>
+
+
+        <li class="tour-item">
+          <figure class="tour-shot">
+            <img class="lang-en" src="assets/shots/en/05-stitch-screenshot.png" width="1560" height="1360" loading="lazy" decoding="async" alt="Long elements stitched automatically and sibling capture">
+              <img class="lang-zh" src="assets/shots/zh/05-stitch-screenshot.png" width="1560" height="1360" loading="lazy" decoding="async" alt="超长元素自动拼接与相邻兄弟元素截图">
+          </figure>
+          <div class="tour-copy">
+            <span class="tour-num">05</span>
+            <p class="tour-kicker" data-i18n="tour.5.kicker">Stitching</p>
+            <h3 data-i18n="tour.5.title">Long pages, stitched whole.</h3>
+            <p data-i18n="tour.5.desc">Tall or wide elements scroll and stitch automatically. Hold Shift to combine adjacent sibling elements.</p>
+            <ul class="tour-points">
+              <li data-i18n="tour.5.p1">Auto-scroll &amp; stitch tall or wide elements</li>
+              <li data-i18n="tour.5.p2">Shift + hover sibling elements</li>
+              <li data-i18n="tour.5.p3">Copies instantly, no history clutter</li>
+            </ul>
+          </div>
+        </li>
+
+
+        <li class="tour-item">
+          <figure class="tour-shot">
+            <img class="lang-en" src="assets/shots/en/06-force-paste.png" width="1560" height="1360" loading="lazy" decoding="async" alt="Force paste into an input field that blocks pasting">
+              <img class="lang-zh" src="assets/shots/zh/06-force-paste.png" width="1560" height="1360" loading="lazy" decoding="async" alt="强力粘贴进入禁止粘贴的输入框">
+          </figure>
+          <div class="tour-copy">
+            <span class="tour-num">06</span>
+            <p class="tour-kicker" data-i18n="tour.6.kicker">Force paste</p>
+            <h3 data-i18n="tour.6.title">Paste blocked? Paste anyway.</h3>
+            <p data-i18n="tour.6.desc">Some sites block pasting. Turn on Force paste and Ctrl+V drops your clipboard straight into the field.</p>
+            <ul class="tour-points">
+              <li data-i18n="tour.6.p1">Bypasses paste-blocking pages</li>
+              <li data-i18n="tour.6.p2">Ctrl+V and right-click paste</li>
+              <li data-i18n="tour.6.p3">Toggle anytime in settings</li>
+            </ul>
+          </div>
+        </li>
+
+
+        <li class="tour-item">
+          <figure class="tour-shot">
+            <img class="lang-en" src="assets/shots/en/07-password-peek.png" width="1560" height="1360" loading="lazy" decoding="async" alt="Revealing and copying a password from a password field">
+              <img class="lang-zh" src="assets/shots/zh/07-password-peek.png" width="1560" height="1360" loading="lazy" decoding="async" alt="悬停查看并复制密码框中的明文">
+          </figure>
+          <div class="tour-copy">
+            <span class="tour-num">07</span>
+            <p class="tour-kicker" data-i18n="tour.7.kicker">Password peek</p>
+            <h3 data-i18n="tour.7.title">Peek inside password fields.</h3>
+            <p data-i18n="tour.7.desc">Hover the eye button beside any password field to reveal it, and click to copy — without saving it to clipboard history.</p>
+            <ul class="tour-points">
+              <li data-i18n="tour.7.p1">Hover to reveal the password</li>
+              <li data-i18n="tour.7.p2">Click to copy, kept out of history</li>
+              <li data-i18n="tour.7.p3">Finds password fields automatically</li>
+            </ul>
+          </div>
+        </li>
+      </ol>
     </section>
 
     <section id="privacy" class="privacy" aria-labelledby="privacy-title">
@@ -146,6 +213,7 @@
     <span>© <span id="year"></span> Auto Clipboard</span>
     <span data-i18n="footer.note">For research and learning only. Please use responsibly.</span>
   </footer>
+
 
   <script src="script.js"></script>
 </body>

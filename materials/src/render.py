@@ -906,6 +906,108 @@ def slide6(lang, total=6):
 
 
 # ---------------------------------------------------------------------------
+# Slide 7 — Password quick view & copy
+# ---------------------------------------------------------------------------
+def slide7(lang, total=7):
+    zh = lang == "zh"
+    if zh:
+        copy = copy_col(
+            lang,
+            "第 1 部分 · 复制文本",
+            '密码框里，<br><span class="accent">一眼看清。</span>',
+            "鼠标移到密码框旁的按钮，悬停即可查看明文，点击直接复制，且不会写入剪切板历史。",
+            ["悬停即显示密码明文", "点击复制，不留历史记录", "自动识别页面上的密码框"],
+        )
+        site, nav = "极光账户", ["首页", "帮助", "注册"]
+        title, sub = "登录账户", "欢迎回来，请输入你的账号信息"
+        email_label, email_val = "邮箱", "hello@example.com"
+        pwd_label, pwd_mask = "密码", "••••••••••••"
+        pwd_plain = "AutoClip@2024"
+        remember, forgot, submit = "记住我", "忘记密码？", "登录"
+        callout, toast, tip_note = "悬停查看 · 点击复制", "密码已复制", "不会写入历史记录"
+    else:
+        copy = copy_col(
+            lang,
+            "PART 1 · TEXT COPY",
+            'Peek inside<br><span class="accent">password fields.</span>',
+            "Hover the eye button beside any password field to reveal it, and click to copy — without saving it to clipboard history.",
+            ["Hover to reveal the password", "Click to copy, kept out of history", "Finds password fields automatically"],
+        )
+        site, nav = "Lumina", ["Home", "Help", "Sign up"]
+        title, sub = "Welcome back", "Sign in to continue to your account"
+        email_label, email_val = "Email", "hello@example.com"
+        pwd_label, pwd_mask = "Password", "••••••••••••"
+        pwd_plain = "AutoClip@2024"
+        remember, forgot, submit = "Remember me", "Forgot password?", "Sign in"
+        callout, toast, tip_note = "Hover to view · click to copy", "Password copied", "Never saved to history"
+
+    nav_html = "".join(f"<span>{n}</span>" for n in nav)
+    eye_svg = ('<svg width="17" height="17" viewBox="0 0 24 24" fill="none">'
+               '<path d="M2.5 12C4.5 7.5 8 5.5 12 5.5C16 5.5 19.5 7.5 21.5 12C19.5 16.5 16 18.5 12 18.5C8 18.5 4.5 16.5 2.5 12Z" '
+               'stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>'
+               '<circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg>')
+    page = f"""
+      <div style="padding:20px 28px 24px">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid #edf0ec">
+          <div style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px">
+            <span style="width:21px;height:21px;border-radius:6px;background:#51b362;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:800">L</span>{site}
+          </div>
+          <div style="display:flex;gap:16px;font-size:11.5px;color:#8a978e">{nav_html}</div>
+        </div>
+        <div style="margin-top:22px;display:flex;justify-content:center">
+          <div style="width:470px;border-radius:16px;border:1px solid #e8ede7;background:#fff;padding:24px 28px 24px;box-shadow:0 18px 36px -22px rgba(20,70,35,.28)">
+            <div style="font-size:24px;font-weight:800;letter-spacing:-.02em">{title}</div>
+            <div style="margin-top:5px;font-size:12px;color:#8a978e">{sub}</div>
+            <div style="margin-top:20px;font-size:11.5px;font-weight:700;color:#46594c">{email_label}</div>
+            <div style="margin-top:6px;height:42px;border-radius:10px;border:1px solid #dfe6de;background:#fbfcfa;display:flex;align-items:center;padding:0 13px;font-size:13px;color:#24352b">{email_val}</div>
+            <div style="margin-top:14px;display:flex;align-items:center;justify-content:space-between">
+              <span style="font-size:11.5px;font-weight:700;color:#46594c">{pwd_label}</span>
+              <span style="font-size:10.5px;color:#93a198">{tip_note}</span>
+            </div>
+            <div class="hl-box" style="margin-top:48px;border-radius:10px">
+              <div style="height:42px;border-radius:10px;border:1.5px solid #51b362;box-shadow:0 0 0 3px rgba(81,179,98,.12);background:#fbfefb;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 13px">
+                <span style="font-size:14px;letter-spacing:.12em;color:#24352b">{pwd_mask}</span>
+                <span style="width:28px;height:28px;border-radius:7px;background:#eaf6ec;border:1px solid #b9d8bf;color:#2f8a41;display:grid;place-items:center">{eye_svg}</span>
+              </div>
+              <div style="position:absolute;left:14px;top:-38px;z-index:45;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:8px;background:#1f2329;color:#fff;font-family:MONO;font-size:12px;font-weight:650;box-shadow:0 8px 18px -6px rgba(0,0,0,.45);white-space:nowrap">
+                {pwd_plain}
+                <span style="width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:5px solid #1f2329;position:absolute;left:16px;bottom:-5px"></span>
+              </div>
+            </div>
+            <div style="margin-top:16px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#6d7a71">
+              <span style="display:inline-flex;align-items:center;gap:6px">
+                <span style="width:13px;height:13px;border-radius:4px;border:1.5px solid #b9d8bf;background:#f2faf3;display:inline-block"></span>{remember}
+              </span>
+              <span style="color:#2f8a41;font-weight:650">{forgot}</span>
+            </div>
+            <div style="margin-top:18px;height:40px;border-radius:10px;background:#51b362;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700">{submit}</div>
+          </div>
+        </div>
+      </div>"""
+
+    stage = f"""
+    <div class="stage">
+      {browser('lumina.example.com/sign-in' if not zh else 'lumina.example.com/login', page, 'left:10px;top:46px;width:692px')}
+      <div class="callout" style="left:-2px;top:10px">
+        <svg viewBox="0 0 16 16" fill="none"><path d="M1.5 8C3.2 4.6 5.6 3.2 8 3.2C10.4 3.2 12.8 4.6 14.5 8C12.8 11.4 10.4 12.8 8 12.8C5.6 12.8 3.2 11.4 1.5 8Z" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.9" fill="currentColor"/></svg>
+        {callout}
+      </div>
+      <div class="toast" style="right:14px;top:622px">{CHECK_SVG}<span>{toast}</span></div>
+      {CURSOR_SVG.replace('class="cursor"', 'class="cursor" style="position:absolute;left:492px;top:374px"')}
+    </div>"""
+
+    return f"""<!doctype html><html lang="{'zh-CN' if zh else 'en'}"><head><meta charset="utf-8">
+    <style>{BASE_CSS}</style></head><body>
+    <div class="slide">
+      <div class="grid-bg"></div>
+      {topbar(lang, '复制文本' if zh else 'TEXT COPY', 7, total)}
+      {copy}
+      {stage}
+    </div>
+    </body></html>"""
+
+
+# ---------------------------------------------------------------------------
 # Promo tiles
 # ---------------------------------------------------------------------------
 PROMO_CSS = """
@@ -1107,6 +1209,7 @@ SLIDES = [
     ("04", "04-element-screenshot.png", slide4),
     ("05", "05-stitch-screenshot.png", slide5),
     ("06", "06-force-paste.png", slide6),
+    ("07", "07-password-peek.png", slide7),
 ]
 
 TARGETS = {
