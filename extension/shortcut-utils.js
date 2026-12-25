@@ -5,9 +5,63 @@
 const ShortcutUtils = (() => {
   const KEYS = ["Shift", "Control", "Alt", "Meta"];
   const HIGHLIGHT_COLOR = "#51b362";
+  // Windows 上单独按 Alt 松开会把焦点移到浏览器菜单，导致页面无法写入剪贴板
+  const SHORTCUT_DEFAULTS_VERSION = 1;
 
   function normalizeKey(key, fallback) {
     return KEYS.includes(key) ? key : fallback;
+  }
+
+  function getPlatformText(nav) {
+    const n = nav === undefined ? (typeof navigator !== "undefined" ? navigator : null) : nav;
+    if (!n) return "";
+    if (n.userAgentData && typeof n.userAgentData.platform === "string" && n.userAgentData.platform) {
+      return n.userAgentData.platform;
+    }
+    if (typeof n.platform === "string" && n.platform) return n.platform;
+    if (typeof n.userAgent === "string") return n.userAgent;
+    return "";
+  }
+
+  function isWindowsPlatform(nav) {
+    return /\bwindows\b|\bwin(?:32|64)\b/i.test(getPlatformText(nav));
+  }
+
+  function defaultElementScreenshotKey(nav) {
+    return isWindowsPlatform(nav) ? "Control" : "Alt";
+  }
+
+  function defaultDragSelectCopyKey(nav) {
+    return isWindowsPlatform(nav) ? "Shift" : "Control";
+  }
+
+  /**
+   * @desc Windows 快捷键迁移：旧默认值（划选 Ctrl / 截图 Alt）迁移到新默认值；
+   *   已标记版本但截图仍为 Alt 时也强制回退 Control（Windows 上松开 Alt 会失焦）
+   */
+  function migrateLegacyShortcutDefaults(config, nav) {
+    if (!isWindowsPlatform(nav)) return { changed: false, updates: {} };
+    if (!config) return { changed: false, updates: {} };
+    const version = typeof config.shortcutDefaultsVersion === "number" ? config.shortcutDefaultsVersion : 0;
+    const updates = {};
+    let changed = false;
+    if (version < SHORTCUT_DEFAULTS_VERSION) {
+      updates.shortcutDefaultsVersion = SHORTCUT_DEFAULTS_VERSION;
+      const dragKey = config.dragSelectCopyKey;
+      const screenshotKey = config.elementScreenshotKey;
+      if (dragKey === "Control" && (screenshotKey === "Alt" || screenshotKey === undefined)) {
+        updates.dragSelectCopyKey = "Shift";
+        updates.elementScreenshotKey = "Control";
+        changed = true;
+      } else if (screenshotKey === "Alt") {
+        updates.elementScreenshotKey = "Control";
+        changed = true;
+      }
+    } else if (config.elementScreenshotKey === "Alt") {
+      updates.elementScreenshotKey = "Control";
+      changed = true;
+    }
+    return { changed, updates };
   }
 
   function normalizeColor(color) {
@@ -100,7 +154,12 @@ const ShortcutUtils = (() => {
   return {
     KEYS,
     HIGHLIGHT_COLOR,
+    SHORTCUT_DEFAULTS_VERSION,
     normalizeKey,
+    isWindowsPlatform,
+    defaultElementScreenshotKey,
+    defaultDragSelectCopyKey,
+    migrateLegacyShortcutDefaults,
     normalizeColor,
     hexToRgba,
     isOnlyModifier,

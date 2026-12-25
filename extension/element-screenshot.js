@@ -16,8 +16,14 @@ const ElementScreenshot = (() => {
     return utils.hexToRgba(color, alpha);
   }
 
-  function normalizeKey(key) {
-    return utils.normalizeKey(key, "Alt");
+  function isAllowedKey(key, nav) {
+    if (!KEYS.includes(key)) return false;
+    if (utils.isWindowsPlatform(nav) && key === "Alt") return false;
+    return true;
+  }
+
+  function normalizeKey(key, nav) {
+    return isAllowedKey(key, nav) ? key : utils.defaultElementScreenshotKey(nav);
   }
 
   /**
@@ -235,7 +241,7 @@ const ElementScreenshot = (() => {
       this.isActive = isActive;
       this.onCapture = onCapture;
       this.enabled = false;
-      this.key = "Alt";
+      this.key = normalizeKey();
       this.color = HIGHLIGHT_COLOR;
       this.pressed = new Set();
       this.session = null;
@@ -453,6 +459,7 @@ const ElementScreenshot = (() => {
   ElementScreenshot.normalizeColor = normalizeColor;
   ElementScreenshot.hexToRgba = hexToRgba;
   ElementScreenshot.normalizeKey = normalizeKey;
+  ElementScreenshot.isAllowedKey = isAllowedKey;
   ElementScreenshot.computeCrop = computeCrop;
   ElementScreenshot.computeUnionRect = computeUnionRect;
   ElementScreenshot.isKeyWithShift = isKeyWithShift;

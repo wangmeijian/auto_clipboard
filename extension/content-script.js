@@ -1,5 +1,19 @@
 const i18n = (key, substitutions) => I18n.t(key, substitutions);
 
+const IMAGE_COPY_ERROR_KEYS = {
+  unsupported: "copyImageFailedUnsupported",
+  element: "copyImageFailedElement",
+  capture: "copyImageFailedCapture",
+  canvas: "copyImageFailedCanvas",
+  clipboard: "copyImageFailedClipboard",
+  focus: "copyImageFailedFocus",
+};
+
+function errorMessage(error) {
+  if (!error) return "";
+  return error.message ? error.message : String(error);
+}
+
 class AutoClipboard {
   constructor() {
     // message宽高
@@ -17,9 +31,9 @@ class AutoClipboard {
     // 复制相关选项，随 storage 变化实时更新
     this._copyOptions = { cleanText: true, plainTextCopy: false, copyFormat: CopyFormatter.DEFAULT_FORMAT };
     // 划选复制选项，随 storage 变化实时更新
-    this._dragSelectConfig = { dragSelectCopy: true, dragSelectCopyKey: "Control", color: DragSelectCopy.HIGHLIGHT_COLOR };
+    this._dragSelectConfig = { dragSelectCopy: true, dragSelectCopyKey: DragSelectCopy.normalizeKey(), color: DragSelectCopy.HIGHLIGHT_COLOR };
     // 元素截图复制选项，随 storage 变化实时更新
-    this._elementScreenshotConfig = { elementScreenshot: true, elementScreenshotKey: "Alt", color: ElementScreenshot.HIGHLIGHT_COLOR };
+    this._elementScreenshotConfig = { elementScreenshot: true, elementScreenshotKey: ElementScreenshot.normalizeKey(), color: ElementScreenshot.HIGHLIGHT_COLOR };
     // 默认值
     this.websiteIndex = this.websites.length - 1;
     this._init();
@@ -342,9 +356,15 @@ class AutoClipboard {
   _getStorage() {
     return new Promise((resolve, reject) => {
       chrome.storage.sync.get(
-        ["background", "color", "messagePosition", "selectionBgColor", "selectionTextColor", "pluginEnabled", "passwordQuickView", "whitelist", "cleanText", "plainTextCopy", "copyFormat", "dragSelectCopy", "dragSelectCopyKey", "elementScreenshot", "elementScreenshotKey"],
+        ["background", "color", "messagePosition", "selectionBgColor", "selectionTextColor", "pluginEnabled", "passwordQuickView", "whitelist", "cleanText", "plainTextCopy", "copyFormat", "dragSelectCopy", "dragSelectCopyKey", "elementScreenshot", "elementScreenshotKey", "shortcutDefaultsVersion"],
         (config) => {
-          config ? resolve(config) : reject({});
+          if (!config) {
+            reject({});
+            return;
+          }
+          const migration = ShortcutUtils.migrateLegacyShortcutDefaults(config);
+          if (migration.changed) Object.assign(config, migration.updates);
+          resolve(config);
         }
       );
     });
@@ -716,6 +736,81 @@ class AutoClipboard {
       })
       .catch(() => {});
   }
+  _imageCopyError(code, message, cause) {
+    const error = new Error(message);
+    error.code = code;
+    if (cause !== undefined) error.cause = cause;
+    return error;
+  }
+
+  _reportImageCopyFailure(stage, error, fallbackKey = "copyImageFailed") {
+    const key = (error && IMAGE_COPY_ERROR_KEYS[error.code]) || fallbackKey;
+    const detail = errorMessage(error);
+    console.warn(`[auto-clipboard] ${stage} failed${detail ? `: ${detail}` : ""}`);
+    this._showMessageWithText(i18n(key), "error");
+  }
+
+  _failImageCopy(stage, code, message, fallbackKey) {
+    this._reportImageCopyFailure(stage, this._imageCopyError(code, message), fallbackKey);
+  }
+
+  _blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error("read blob failed"));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  _isFocusError(error) {
+    if (!error) return false;
+    const message = errorMessage(error);
+    return /not focused/i.test(message) || (error.name === "NotAllowedError" && /focus/i.test(message));
+  }
+
+  _classifyClipboardFailure(pageError, backgroundReason) {
+    if (this._isFocusError(pageError)) return "focus";
+    if (/not focused/i.test(backgroundReason || "")) return "focus";
+    if (!pageError && backgroundReason === "unsupported") return "unsupported";
+    return "clipboard";
+  }
+
+  async _writeImageToClipboard(pngBlob) {
+    let pageError = null;
+    if (
+      window.isSecureContext &&
+      navigator.clipboard &&
+      typeof navigator.clipboard.write === "function" &&
+      typeof ClipboardItem !== "undefined"
+    ) {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+        return;
+      } catch (error) {
+        pageError = error;
+        console.warn(`[auto-clipboard] page clipboard write failed, trying background: ${errorMessage(error)}`);
+      }
+    }
+    let dataUrl;
+    try {
+      dataUrl = await this._blobToDataUrl(pngBlob);
+    } catch (error) {
+      throw this._imageCopyError("canvas", `read blob failed: ${errorMessage(error)}`, error);
+    }
+    let result = null;
+    try {
+      result = await chrome.runtime.sendMessage({ type: "writeImageToClipboard", dataUrl });
+    } catch (error) {
+      result = { ok: false, reason: errorMessage(error) };
+    }
+    if (result && result.ok) return;
+    const backgroundReason = result && result.reason ? result.reason : "no response";
+    const pageReason = pageError ? errorMessage(pageError) : "page clipboard unavailable";
+    const code = this._classifyClipboardFailure(pageError, backgroundReason);
+    throw this._imageCopyError(code, `page: ${pageReason}; background: ${backgroundReason}`, pageError || undefined);
+  }
+
   /**
    * @desc 复制图片到剪切板（不计入历史记录）
    *   图片由 background 代取，避免页面跨域限制；非 PNG 图片先转成 PNG，Chrome 剪切板只支持 PNG
@@ -724,10 +819,6 @@ class AutoClipboard {
     if (!chrome.runtime?.id || !this._enabled) return;
     const src = image.currentSrc || image.src;
     if (!src) return;
-    if (!navigator.clipboard || !window.isSecureContext || typeof ClipboardItem === "undefined") {
-      this._showMessageWithText(i18n("copyImageFailed"), "error");
-      return;
-    }
     try {
       let contentType = "image/png";
       let bytes;
@@ -746,10 +837,10 @@ class AutoClipboard {
       }
       const blob = new Blob([bytes], { type: contentType });
       const pngBlob = await this._toPngBlob(blob);
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+      await this._writeImageToClipboard(pngBlob);
       this._showMessageWithText(i18n("copySuccess"));
     } catch (e) {
-      this._showMessageWithText(i18n("copyImageFailed"), "error");
+      this._reportImageCopyFailure("drag-select image", e);
     }
   }
 
@@ -893,7 +984,7 @@ class AutoClipboard {
     try {
       await this._captureElementScreenshot(elements);
     } catch (e) {
-      this._showMessageWithText(i18n("copyImageFailed"), "error");
+      this._reportImageCopyFailure("element-screenshot", e);
     } finally {
       this._capturingElement = false;
     }
@@ -902,13 +993,9 @@ class AutoClipboard {
   async _captureElementScreenshot(target) {
     const elements = Array.isArray(target) ? target : [target];
     const element = elements[0];
-    if (!navigator.clipboard || !window.isSecureContext || typeof ClipboardItem === "undefined") {
-      this._showMessageWithText(i18n("copyImageFailed"), "error");
-      return;
-    }
     const metrics = ElementScreenshot.getTopFrameMetrics(window);
     if (!metrics) {
-      this._showMessageWithText(i18n("copyImageFailed"), "error");
+      this._failImageCopy("element-screenshot", "unsupported", "top frame metrics unavailable");
       return;
     }
     const dpr = metrics.dpr;
@@ -920,7 +1007,7 @@ class AutoClipboard {
     await Promise.all(elements.map((el) => this._preloadElementImages(el)));
     await this._waitForPaint();
     if (elements.some((el) => el.isConnected === false)) {
-      this._showMessageWithText(i18n("copyImageFailed"), "error");
+      this._failImageCopy("element-screenshot", "element", "element disconnected");
       return;
     }
     const initialRect = ElementScreenshot.computeUnionRect(elements);
@@ -945,7 +1032,7 @@ class AutoClipboard {
       });
     }
     if (!clip || !ElementScreenshot.computeCrop(getAbsRect(), clip, dpr)) {
-      this._showMessageWithText(i18n("copyImageFailed"), "error");
+      this._failImageCopy("element-screenshot", "element", "element is outside visible area");
       return;
     }
 
@@ -978,7 +1065,7 @@ class AutoClipboard {
     }
     const positions = ElementScreenshot.computeScrollPositions(docStart, size, frameSize, maxScroll, currentScroll);
     if (!positions.length) {
-      this._showMessageWithText(i18n("copyImageFailed"), "error");
+      this._failImageCopy("element-screenshot", "element", "no scroll positions");
       return;
     }
 
@@ -1033,12 +1120,13 @@ class AutoClipboard {
             this._showMessageWithText(i18n("tooFast"), "error");
             return;
           }
-          throw new Error("capture failed");
+          const detail = result && result.error ? `: ${result.error}` : "";
+          throw this._imageCopyError("capture", `capture failed${detail}`);
         }
         const img = await new Promise((resolve, reject) => {
           const el = new Image();
           el.onload = () => resolve(el);
-          el.onerror = () => reject(new Error("image decode failed"));
+          el.onerror = () => reject(this._imageCopyError("canvas", "image decode failed"));
           el.src = result.dataUrl;
         });
         const absRect = getAbsRect();
@@ -1062,7 +1150,7 @@ class AutoClipboard {
         capturedAny = true;
       }
     } catch (e) {
-      this._showMessageWithText(i18n("copyImageFailed"), "error");
+      this._reportImageCopyFailure("element-screenshot capture", e);
       return;
     } finally {
       if (didScroll) this._restoreScroll(container, axis, container ? savedContainer : saved);
@@ -1073,14 +1161,14 @@ class AutoClipboard {
     }
 
     try {
-      if (!capturedAny) throw new Error("capture failed");
+      if (!capturedAny) throw this._imageCopyError("capture", "no frames captured");
       const pngBlob = await new Promise((resolve, reject) => {
-        full.toBlob((png) => (png ? resolve(png) : reject(new Error("toBlob failed"))), "image/png");
+        full.toBlob((png) => (png ? resolve(png) : reject(this._imageCopyError("canvas", "toBlob failed"))), "image/png");
       });
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+      await this._writeImageToClipboard(pngBlob);
       this._showMessageWithText(i18n("copySuccess"));
     } catch (e) {
-      this._showMessageWithText(i18n("copyImageFailed"), "error");
+      this._reportImageCopyFailure("element-screenshot clipboard", e);
     }
   }
 
@@ -1094,18 +1182,18 @@ class AutoClipboard {
       const img = await new Promise((resolve, reject) => {
         const el = new Image();
         el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error("image decode failed"));
+        el.onerror = () => reject(this._imageCopyError("canvas", "image decode failed"));
         el.src = url;
       });
       const width = img.naturalWidth || img.width;
       const height = img.naturalHeight || img.height;
-      if (!width || !height) throw new Error("invalid image size");
+      if (!width || !height) throw this._imageCopyError("canvas", "invalid image size");
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
       canvas.getContext("2d").drawImage(img, 0, 0, width, height);
       return await new Promise((resolve, reject) => {
-        canvas.toBlob((png) => (png ? resolve(png) : reject(new Error("toBlob failed"))), "image/png");
+        canvas.toBlob((png) => (png ? resolve(png) : reject(this._imageCopyError("canvas", "toBlob failed"))), "image/png");
       });
     } finally {
       URL.revokeObjectURL(url);

@@ -8,8 +8,8 @@ const DragSelectCopy = (() => {
     (typeof module !== "undefined" && module.require ? module.require("./shortcut-utils.js") : null);
   const { KEYS, HIGHLIGHT_COLOR } = utils;
 
-  function normalizeKey(key) {
-    return utils.normalizeKey(key, "Control");
+  function normalizeKey(key, nav) {
+    return utils.normalizeKey(key, utils.defaultDragSelectCopyKey(nav));
   }
 
   const normalizeColor = utils.normalizeColor;
@@ -85,7 +85,7 @@ const DragSelectCopy = (() => {
       this.onCopyText = onCopyText;
       this.onCopyImage = onCopyImage;
       this.enabled = false;
-      this.key = "Control";
+      this.key = normalizeKey();
       this.color = HIGHLIGHT_COLOR;
       this.session = null;
       this.pointer = null;

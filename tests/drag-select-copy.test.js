@@ -155,17 +155,21 @@ function setup(env, opts = {}) {
     onCopyText: () => calls.text++,
     onCopyImage: (img) => calls.images.push(img),
   });
-  instance.setConfig({ enabled: opts.enabled !== false, key: opts.key, color: opts.color });
+  instance.setConfig({ enabled: opts.enabled !== false, key: opts.key || "Control", color: opts.color });
   return { instance, calls };
 }
 
-test("normalizeKey：默认 Ctrl，支持四种修饰键，非法值回退 Ctrl", () => {
+test("normalizeKey：Windows 默认 Shift，其他平台默认 Control，支持四种修饰键，非法值回退默认键", () => {
+  const windows = { platform: "Win32" };
+  const mac = { platform: "MacIntel" };
   assert.deepEqual(KEYS, ["Shift", "Control", "Alt", "Meta"]);
-  assert.equal(normalizeKey(undefined), "Control");
-  assert.equal(normalizeKey("Alt"), "Alt");
-  assert.equal(normalizeKey("Control"), "Control");
-  assert.equal(normalizeKey("Meta"), "Meta");
-  assert.equal(normalizeKey("a"), "Control");
+  assert.equal(normalizeKey(undefined, mac), "Control");
+  assert.equal(normalizeKey(undefined, windows), "Shift");
+  assert.equal(normalizeKey("Alt", mac), "Alt");
+  assert.equal(normalizeKey("Control", mac), "Control");
+  assert.equal(normalizeKey("Meta", mac), "Meta");
+  assert.equal(normalizeKey("a", mac), "Control");
+  assert.equal(normalizeKey("a", windows), "Shift");
 });
 
 test("图片高亮边框色应用 selectionBgColor，配置变化时实时更新", () => {

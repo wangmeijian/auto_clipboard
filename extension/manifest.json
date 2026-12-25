@@ -64,7 +64,8 @@
     "scripting",
     "tabs",
     "favicon",
-    "unlimitedStorage"
+    "unlimitedStorage",
+    "offscreen"
   ],
   "host_permissions": [
     "<all_urls>"

@@ -1,4 +1,11 @@
-importScripts("i18n.js", "history-store.js", "capture-rate-limit.js", "update-notice.js");
+importScripts(
+  "i18n.js",
+  "history-store.js",
+  "capture-rate-limit.js",
+  "update-notice.js",
+  "shortcut-utils.js",
+  "offscreen-clipboard.js"
+);
 
 const i18n = (key) => I18n.t(key);
 // content script 通过 background 获取语言包，监听需在顶层同步注册
@@ -340,6 +347,21 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
 });
 
 // service worker 启动时同步一次（每次唤醒都跑，幂等的菜单创建保证菜单不丢）
+async function migrateShortcutDefaults() {
+  try {
+    const config = await chrome.storage.sync.get([
+      "dragSelectCopyKey",
+      "elementScreenshotKey",
+      "shortcutDefaultsVersion",
+    ]);
+    const migration = ShortcutUtils.migrateLegacyShortcutDefaults(config);
+    if (Object.keys(migration.updates).length) {
+      await chrome.storage.sync.set(migration.updates);
+    }
+  } catch (e) {}
+}
+
+migrateShortcutDefaults();
 syncBypassScript();
 syncBypassPasteScript();
 refreshAllTabIcons();
@@ -349,6 +371,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
   if (details && details.reason === "update") {
     await UpdateNotice.markPending();
   }
+  await migrateShortcutDefaults();
   await syncBypassScript();
   await syncBypassPasteScript();
   await ensureContextMenus();
@@ -356,6 +379,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 });
 
 chrome.runtime.onStartup.addListener(async () => {
+  await migrateShortcutDefaults();
   await syncBypassScript();
   await syncBypassPasteScript();
   await ensureContextMenus();
@@ -397,8 +421,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       } catch (e) {
         // 失败调用不占用限流额度
         if (slot) captureRateLimiter.release(slot);
-        const rateLimited = /MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND/.test(String(e && e.message));
-        sendResponse({ ok: false, reason: rateLimited ? "rate-limit" : undefined });
+        const message = e && e.message ? e.message : String(e || "");
+        const rateLimited = /MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND/.test(message);
+        sendResponse({ ok: false, reason: rateLimited ? "rate-limit" : "capture-failed", error: message });
+      }
+    })();
+    return true;
+  }
+  if (message.type === "writeImageToClipboard") {
+    (async () => {
+      try {
+        sendResponse(await OffscreenClipboard.writeImageWithFallback(message.dataUrl));
+      } catch (e) {
+        sendResponse({ ok: false, reason: e && e.message ? e.message : String(e || "") });
       }
     })();
     return true;

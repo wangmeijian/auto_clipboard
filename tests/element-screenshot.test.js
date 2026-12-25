@@ -105,13 +105,28 @@ function setup(env, opts = {}) {
   return { instance, calls };
 }
 
-test("normalizeKey：默认 Alt，支持四种修饰键，非法值回退 Alt", () => {
+test("normalizeKey：Windows 默认 Control，其他平台默认 Alt，支持四种修饰键，非法值回退默认键", () => {
+  const windows = { platform: "Win32" };
+  const mac = { platform: "MacIntel" };
   assert.deepEqual(KEYS, ["Shift", "Control", "Alt", "Meta"]);
-  assert.equal(normalizeKey(undefined), "Alt");
-  assert.equal(normalizeKey("Shift"), "Shift");
-  assert.equal(normalizeKey("Control"), "Control");
-  assert.equal(normalizeKey("Meta"), "Meta");
-  assert.equal(normalizeKey("a"), "Alt");
+  assert.equal(normalizeKey(undefined, mac), "Alt");
+  assert.equal(normalizeKey(undefined, windows), "Control");
+  assert.equal(normalizeKey("Shift", mac), "Shift");
+  assert.equal(normalizeKey("Control", mac), "Control");
+  assert.equal(normalizeKey("Meta", mac), "Meta");
+  assert.equal(normalizeKey("a", mac), "Alt");
+  assert.equal(normalizeKey("a", windows), "Control");
+});
+
+test("normalizeKey：Windows 上 Alt 不可用，强制回退 Control；其他平台仍允许 Alt", () => {
+  const windows = { platform: "Win32" };
+  const mac = { platform: "MacIntel" };
+  assert.equal(ElementScreenshot.isAllowedKey("Alt", windows), false);
+  assert.equal(ElementScreenshot.isAllowedKey("Alt", mac), true);
+  assert.equal(ElementScreenshot.isAllowedKey("Control", windows), true);
+  assert.equal(ElementScreenshot.isAllowedKey("a", windows), false);
+  assert.equal(normalizeKey("Alt", windows), "Control");
+  assert.equal(normalizeKey("Alt", mac), "Alt");
 });
 
 test("normalizeColor：合法十六进制归一化，非法值回退默认色", () => {

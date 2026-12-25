@@ -143,6 +143,10 @@
     "message": "快捷键",
     "description": "Element screenshot shortcut key"
   },
+  "elementScreenshotKeyWindowsHint": {
+    "message": "Windows 上松开 Alt 会把焦点移到浏览器菜单，导致截图失败，因此不支持 Alt",
+    "description": "Element screenshot shortcut key hint on Windows"
+  },
   "tooFast": {
     "message": "您的操作太快了，请让我休息一下～",
     "description": "Capture too fast"
@@ -166,6 +170,30 @@
   "copyImageFailed": {
     "message": "图片复制失败",
     "description": "Copy image failed"
+  },
+  "copyImageFailedUnsupported": {
+    "message": "图片复制失败：当前页面不支持",
+    "description": "Copy image failed: unsupported"
+  },
+  "copyImageFailedElement": {
+    "message": "图片复制失败：元素已不可见",
+    "description": "Copy image failed: element not visible"
+  },
+  "copyImageFailedCapture": {
+    "message": "图片复制失败：页面截取失败",
+    "description": "Copy image failed: capture failed"
+  },
+  "copyImageFailedCanvas": {
+    "message": "图片复制失败：生成图片失败",
+    "description": "Copy image failed: canvas failed"
+  },
+  "copyImageFailedClipboard": {
+    "message": "图片复制失败：写入剪贴板失败",
+    "description": "Copy image failed: clipboard write failed"
+  },
+  "copyImageFailedFocus": {
+    "message": "图片复制失败：页面未聚焦，请点击页面后重试",
+    "description": "Copy image failed: page not focused"
   },
   "passwordQuickView": {
     "message": "快速查看与复制密码"

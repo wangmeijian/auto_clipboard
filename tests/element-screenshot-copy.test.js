@@ -44,13 +44,22 @@ function createCanvas(record) {
   return canvas;
 }
 
-function loadContentScript({ responses = [], elementRect, container, onSend } = {}) {
+function loadContentScript({
+  responses = [],
+  elementRect,
+  container,
+  onSend,
+  clipboardWriteError,
+  clipboardAvailable = true,
+  isSecureContext = true,
+} = {}) {
   const state = {
     sends: [],
     draws: [],
     canvases: [],
     clipboardWrites: [],
     messages: [],
+    warnings: [],
   };
   const store = { pluginEnabled: "off" };
   const area = {
@@ -91,7 +100,7 @@ function loadContentScript({ responses = [], elementRect, container, onSend } = 
     devicePixelRatio: 1,
     scrollX: 0,
     scrollY: 0,
-    isSecureContext: true,
+    isSecureContext,
     addEventListener() {},
     removeEventListener() {},
     getSelection: () => ({ toString: () => "" }),
@@ -134,6 +143,14 @@ function loadContentScript({ responses = [], elementRect, container, onSend } = 
       this.items = items;
     }
   }
+  class FakeFileReader {
+    readAsDataURL(blob) {
+      Promise.resolve().then(() => {
+        this.result = (blob && blob.dataUrl) || "data:image/png;base64,ZmFrZQ==";
+        if (this.onload) this.onload();
+      });
+    }
+  }
 
   const chrome = {
     storage: { sync: area, local: area, onChanged: { addListener() {} } },
@@ -143,7 +160,11 @@ function loadContentScript({ responses = [], elementRect, container, onSend } = 
       sendMessage: (message) => {
         state.sends.push({ message, atScrollY: win.scrollY, messageDisplay: win.__message ? win.__message.style.display : undefined });
         if (onSend) onSend(state);
-        const result = responses.length ? responses.shift() : { ok: true, dataUrl: "data:image/png;base64,x" };
+        const result = responses.length
+          ? responses.shift()
+          : message.type === "writeImageToClipboard"
+            ? { ok: true }
+            : { ok: true, dataUrl: "data:image/png;base64,x" };
         return Promise.resolve(result);
       },
       onMessage: { addListener() {} },
@@ -155,28 +176,43 @@ function loadContentScript({ responses = [], elementRect, container, onSend } = 
     close() {}
   }
 
+  const navigator = clipboardAvailable
+    ? {
+        clipboard: {
+          writeText: () => Promise.resolve(),
+          write: (items) => {
+            state.clipboardWrites.push(items);
+            if (clipboardWriteError) {
+              const error = typeof clipboardWriteError === "function" ? clipboardWriteError() : clipboardWriteError;
+              return Promise.reject(error);
+            }
+            return Promise.resolve();
+          },
+        },
+      }
+    : {};
+
+  const fakeConsole = {
+    warn: (...args) => state.warnings.push(args.map((arg) => String(arg)).join(" ")),
+    log: () => {},
+    error: () => {},
+  };
+
   const context = vm.createContext({
     document,
     chrome,
     HistoryPanel,
     window: win,
     location: win.location,
-    navigator: {
-      clipboard: {
-        writeText: () => Promise.resolve(),
-        write: (items) => {
-          state.clipboardWrites.push(items);
-          return Promise.resolve();
-        },
-      },
-    },
+    navigator,
     ClipboardItem: FakeClipboardItem,
+    FileReader: FakeFileReader,
     Image: FakeImage,
     MutationObserver: class {
       observe() {}
       disconnect() {}
     },
-    console,
+    console: fakeConsole,
     setTimeout: (fn) => {
       Promise.resolve().then(fn);
       return 0;
@@ -479,4 +515,139 @@ test("多个相邻兄弟元素：按外接矩形合并裁剪为一张截图", as
   assert.deepEqual(page.state.draws[0].slice(1), [100, 80, 180, 80, 0, 0, 180, 80]);
   assert.equal(page.state.clipboardWrites.length, 1);
   assert.deepEqual(page.state.messages, [{ text: "copySuccess", variant: "success" }]);
+});
+
+function notFocusedError() {
+  const error = new Error("Document is not focused");
+  error.name = "NotAllowedError";
+  return error;
+}
+
+test("页面失焦导致 clipboard.write 失败：回退到 background 离屏写入并提示成功", async () => {
+  const page = loadContentScript({ clipboardWriteError: notFocusedError() });
+  await page.settle();
+  const ac = page.context.__ac;
+  ac._enabled = true;
+  ac._showMessageWithText = (text, variant = "success") => page.state.messages.push({ text, variant });
+
+  const el = makeTarget(page, () => ({ left: 100, top: 80, width: 200, height: 120 }));
+  await ac._copyElementScreenshot(el);
+
+  assert.deepEqual(page.state.sends.map((s) => s.message.type), ["captureVisibleTab", "writeImageToClipboard"]);
+  assert.match(page.state.sends[1].message.dataUrl, /^data:image\/png;base64,/);
+  assert.equal(page.state.clipboardWrites.length, 1);
+  assert.deepEqual(page.state.messages, [{ text: "copySuccess", variant: "success" }]);
+  assert.ok(page.state.warnings.some((line) => /Document is not focused/.test(line)));
+});
+
+test("页面 clipboard.write 与离屏写入都失败：提示页面未聚焦并记录具体原因", async () => {
+  const page = loadContentScript({
+    clipboardWriteError: notFocusedError(),
+    responses: [
+      { ok: true, dataUrl: "data:image/png;base64,x" },
+      { ok: false, reason: "Document is not focused" },
+    ],
+  });
+  await page.settle();
+  const ac = page.context.__ac;
+  ac._enabled = true;
+  ac._showMessageWithText = (text, variant = "success") => page.state.messages.push({ text, variant });
+
+  const el = makeTarget(page, () => ({ left: 100, top: 80, width: 200, height: 120 }));
+  await ac._copyElementScreenshot(el);
+
+  assert.deepEqual(page.state.messages, [{ text: "copyImageFailedFocus", variant: "error" }]);
+  assert.ok(page.state.warnings.some((line) => /Document is not focused/.test(line)));
+});
+
+test("页面不支持 Async Clipboard（非安全上下文）时仍通过离屏文档复制成功", async () => {
+  const page = loadContentScript({ clipboardAvailable: false, isSecureContext: false });
+  await page.settle();
+  const ac = page.context.__ac;
+  ac._enabled = true;
+  ac._showMessageWithText = (text, variant = "success") => page.state.messages.push({ text, variant });
+
+  const el = makeTarget(page, () => ({ left: 100, top: 80, width: 200, height: 120 }));
+  await ac._copyElementScreenshot(el);
+
+  assert.deepEqual(page.state.sends.map((s) => s.message.type), ["captureVisibleTab", "writeImageToClipboard"]);
+  assert.equal(page.state.clipboardWrites.length, 0);
+  assert.deepEqual(page.state.messages, [{ text: "copySuccess", variant: "success" }]);
+});
+
+test("页面不支持且离屏不可用：提示当前页面不支持", async () => {
+  const page = loadContentScript({
+    clipboardAvailable: false,
+    isSecureContext: false,
+    responses: [
+      { ok: true, dataUrl: "data:image/png;base64,x" },
+      { ok: false, reason: "unsupported" },
+    ],
+  });
+  await page.settle();
+  const ac = page.context.__ac;
+  ac._enabled = true;
+  ac._showMessageWithText = (text, variant = "success") => page.state.messages.push({ text, variant });
+
+  const el = makeTarget(page, () => ({ left: 100, top: 80, width: 200, height: 120 }));
+  await ac._copyElementScreenshot(el);
+
+  assert.deepEqual(page.state.messages, [{ text: "copyImageFailedUnsupported", variant: "error" }]);
+});
+
+test("页面不支持且 background 两条路径都因未聚焦失败：提示页面未聚焦", async () => {
+  const page = loadContentScript({
+    clipboardAvailable: false,
+    isSecureContext: false,
+    responses: [
+      { ok: true, dataUrl: "data:image/png;base64,x" },
+      { ok: false, reason: "service-worker: Document is not focused; offscreen: Document is not focused" },
+    ],
+  });
+  await page.settle();
+  const ac = page.context.__ac;
+  ac._enabled = true;
+  ac._showMessageWithText = (text, variant = "success") => page.state.messages.push({ text, variant });
+
+  const el = makeTarget(page, () => ({ left: 100, top: 80, width: 200, height: 120 }));
+  await ac._copyElementScreenshot(el);
+
+  assert.deepEqual(page.state.messages, [{ text: "copyImageFailedFocus", variant: "error" }]);
+});
+
+test("captureVisibleTab 失败：提示页面截取失败并记录 background 返回的具体错误", async () => {
+  const page = loadContentScript({
+    responses: [{ ok: false, reason: "capture-failed", error: "The active tab was closed" }],
+  });
+  await page.settle();
+  const ac = page.context.__ac;
+  ac._enabled = true;
+  ac._showMessageWithText = (text, variant = "success") => page.state.messages.push({ text, variant });
+
+  const el = makeTarget(page, () => ({ left: 100, top: 80, width: 200, height: 120 }));
+  await ac._copyElementScreenshot(el);
+
+  assert.deepEqual(page.state.messages, [{ text: "copyImageFailedCapture", variant: "error" }]);
+  assert.ok(page.state.warnings.some((line) => /The active tab was closed/.test(line)));
+  assert.equal(page.state.clipboardWrites.length, 0);
+});
+
+test("元素已从页面移除：提示元素不可见并记录原因", async () => {
+  const page = loadContentScript();
+  await page.settle();
+  const ac = page.context.__ac;
+  ac._enabled = true;
+  ac._showMessageWithText = (text, variant = "success") => page.state.messages.push({ text, variant });
+
+  const el = {
+    tagName: "DIV",
+    isConnected: false,
+    getBoundingClientRect: () => ({ left: 100, top: 80, width: 200, height: 120 }),
+    parentElement: page.document.body,
+  };
+  await ac._copyElementScreenshot(el);
+
+  assert.deepEqual(page.state.messages, [{ text: "copyImageFailedElement", variant: "error" }]);
+  assert.equal(page.state.sends.length, 0);
+  assert.ok(page.state.warnings.some((line) => /element disconnected/.test(line)));
 });

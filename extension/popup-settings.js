@@ -11,9 +11,9 @@ const SETTINGS_DEFAULTS = {
   contextMenu: true,
   ctrlCopy: false,
   dragSelectCopy: true,
-  dragSelectCopyKey: "Control",
+  dragSelectCopyKey: DragSelectCopy.normalizeKey(),
   elementScreenshot: true,
-  elementScreenshotKey: "Alt",
+  elementScreenshotKey: ElementScreenshot.normalizeKey(),
   passwordQuickView: true,
   cleanText: true,
   plainTextCopy: false,
@@ -84,6 +84,9 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
     value,
     label: t(`shortcutKey_${value}`),
   }));
+  const elementScreenshotKeyOptions = shortcutKeyOptions.filter(({ value }) =>
+    ElementScreenshot.isAllowedKey(value)
+  );
 
   const optionsHTML = `
     <div class="auto_clipboard_options">
@@ -111,11 +114,12 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
               <label class="settings-row settings-row--sub">
                 <span class="settings-row__label">${t("elementScreenshotKey")}</span>
                 <select class="settings-select" name="elementScreenshotKey">
-                  ${shortcutKeyOptions
+                  ${elementScreenshotKeyOptions
                     .map(({ value, label }) => `<option value="${esc(value)}">${esc(label)}</option>`)
                     .join("")}
                 </select>
               </label>
+              ${ShortcutUtils.isWindowsPlatform() ? `<p class="settings-hint">${esc(t("elementScreenshotKeyWindowsHint"))}</p>` : ""}
             </div>
             ${toggleRow("tooltip", "tooltip")}
             ${toggleRow("contextMenu", "contextMenu")}
@@ -230,19 +234,22 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
     updatePreview();
   };
 
-  chrome.storage.sync.get([...CHECKBOXES, ...VALUES], (results) => {
-    const config = { ...SETTINGS_DEFAULTS, ...(results || {}) };
+  chrome.storage.sync.get([...CHECKBOXES, ...VALUES, "shortcutDefaultsVersion"], (results) => {
+    const stored = results || {};
+    const config = { ...SETTINGS_DEFAULTS, ...stored };
+    const migration = ShortcutUtils.migrateLegacyShortcutDefaults(stored);
+    const effective = migration.changed ? { ...config, ...migration.updates } : config;
     // 存储值不在选项中（如老版本数据）时回退默认值
-    const normalizedHistory = HistoryStore.normalizeSettings(config);
+    const normalizedHistory = HistoryStore.normalizeSettings(effective);
     fill({
-      ...config,
-      copyFormat: CopyFormatter.normalizeFormat(config.copyFormat),
-      dragSelectCopyKey: DragSelectCopy.normalizeKey(config.dragSelectCopyKey),
-      elementScreenshotKey: ElementScreenshot.normalizeKey(config.elementScreenshotKey),
+      ...effective,
+      copyFormat: CopyFormatter.normalizeFormat(effective.copyFormat),
+      dragSelectCopyKey: DragSelectCopy.normalizeKey(effective.dragSelectCopyKey),
+      elementScreenshotKey: ElementScreenshot.normalizeKey(effective.elementScreenshotKey),
       historyMaxLength: normalizedHistory.maxLength,
       historyExpireDays: normalizedHistory.expireDays,
       language: I18n.getLanguage(),
-      theme: Theme.normalize(config.theme),
+      theme: Theme.normalize(effective.theme),
     });
   });
 
@@ -282,7 +289,7 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
       return;
     }
     const data = new FormData(form);
-    await chrome.storage.sync.set({
+    const payload = {
       background: data.get("background"),
       color: data.get("color"),
       selectionBgColor: data.get("selectionBgColor"),
@@ -303,7 +310,12 @@ function initSettingsPage({ isTab, pendingImport, onHistoryChange }) {
       historyExpireDays: Number(form.historyExpireDays.value),
       language: form.language.value,
       theme: Theme.normalize(form.theme.value),
-    });
+    };
+    // 仅在 Windows 上标记已迁移，避免 Mac 保存的配置同步到 Windows 后跳过旧默认值迁移
+    if (ShortcutUtils.isWindowsPlatform()) {
+      payload.shortcutDefaultsVersion = ShortcutUtils.SHORTCUT_DEFAULTS_VERSION;
+    }
+    await chrome.storage.sync.set(payload);
     // contextMenu 的菜单同步交给 background.js 监听 storage.onChanged 处理
     // popup 直接操作 contextMenus 会与 background 竞争，导致菜单闪烁
     // 容量 / 过期配置立即生效
