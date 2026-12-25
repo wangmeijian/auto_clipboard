@@ -5,6 +5,27 @@
 const ChangelogData = (() => {
   const RELEASES = [
     {
+      version: "0.17.1",
+      changes: [
+        {
+          zh_CN: "修复 Windows 上松开 Alt 导致页面失焦、元素截图复制失败的问题",
+          en: "Fixed element screenshots failing to copy on Windows when releasing Alt caused the page to lose focus",
+        },
+        {
+          zh_CN: "Windows 上元素截图快捷键不再支持 Alt；元素截图默认使用 Ctrl，划选复制默认使用 Shift，旧配置会自动迁移",
+          en: "Alt is no longer available for element screenshots on Windows; element screenshots now default to Ctrl and hover-drag selection copy to Shift, with existing settings migrated automatically",
+        },
+        {
+          zh_CN: "页面无法直接写入剪切板时自动回退到后台或离屏文档写入，提高图片复制成功率",
+          en: "Image copy now falls back to the background service worker or an offscreen document when the page cannot write to the clipboard directly, improving reliability",
+        },
+        {
+          zh_CN: "图片复制失败时提示具体原因，如页面未聚焦、元素不可见、页面截取失败等",
+          en: "Image copy failures now report the specific cause, such as the page not being focused, the element no longer being visible, or page capture failing",
+        },
+      ],
+    },
+    {
       version: "0.17.0",
       changes: [
         {
